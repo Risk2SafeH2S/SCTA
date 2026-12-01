@@ -213,6 +213,41 @@ details.more summary{cursor:pointer;font-size:.85rem;color:var(--blue);margin:.2
   .print-only{display:block}
   .tbl th{background:#eee !important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
+
+/* skill v2 additions */
+.ph-tools{--pc:var(--navy2);--pt:var(--line2)} .ph-tools>span{color:var(--navy2)}
+.ph-tools .chip i{font-size:.7rem}
+.ph-tools{flex:0 1 auto} .ph-tools .chip{padding:.35rem .5rem}
+@media (max-width:1500px){ .ph-tools .chip em{display:none} }
+.sgbox{margin-top:.8rem;border:1px solid var(--line2);border-radius:6px;padding:.6rem .7rem;background:#FAFBFD}
+.sgbox .tbl{margin:.5rem 0}
+.flags{margin:0;padding:0;list-style:none}
+.flags li{padding:.45rem .7rem;border-left:4px solid var(--amber);background:var(--amber-t);border-radius:0 5px 5px 0;margin-bottom:.35rem;font-size:.88rem}
+.flags li.bad{border-color:var(--red);background:var(--red-t)}
+.rowbad td{background:#FDF1F1}
+.rowwarn td{background:#FFF8E6}
+.hcband{margin-top:.6rem;padding:.55rem .8rem;border-radius:6px;font-size:1rem;border-left:5px solid var(--grey);background:var(--line2)}
+.hcband.good{border-color:var(--green);background:var(--green-t)} .hcband.ok{border-color:var(--blue);background:var(--blue-t)}
+.hcband.warn{border-color:var(--amber);background:var(--amber-t)} .hcband.bad{border-color:var(--red);background:var(--red-t)}
+.pifd{border-top:1px dashed var(--line);margin-top:.5rem;padding-top:.2rem}
+.pifrow{display:grid;grid-template-columns:minmax(10rem,14rem) 1fr auto 5rem;gap:.4rem;align-items:center;margin-bottom:.3rem}
+.pifn{font-size:.82rem;font-weight:600;color:var(--navy2)}
+input.needs{border-color:var(--amber);background:#FFFCF2}
+.tg.sm{padding:.08rem .45rem;font-size:.72rem;font-family:var(--mono)}
+.tgroup.sug{background:var(--teal-t);border-radius:6px;padding:.3rem .4rem}
+.tgroup.sug>div:first-child{color:var(--analyse)}
+.cadet{font-size:.84rem;margin:.3rem 0 .5rem}
+.cadet td:first-child{white-space:nowrap;font-weight:600}
+.proc .tbl td,.proc .tbl th{font-size:.84rem}
+.proc .pw td{background:#FFF3CD} .proc .ph td{background:#FDE2E2} .proc .pp td{background:#F6F8FB;color:var(--navy2)} .proc .psec td{background:#F2F5FA;font-weight:600}
+.proc .plan{font-size:.88rem}
+td.blank{min-width:9rem;background:#fff}
+.spf{border:2px solid var(--red)}
+@media (max-width:900px){ .pifrow{grid-template-columns:1fr} }
+@media print{
+  body.print-proc main>*:not(#procOut){display:none !important}
+  body.print-proc #procOut{border:0;padding:0}
+}
 </style>
 </head>
 <body>
@@ -250,6 +285,10 @@ details.more summary{cursor:pointer;font-size:.85rem;color:var(--blue);margin:.2
     <div class="phase ph-learn"><span>Learn · improve</span><div class="chips">
       <button class="chip" data-go="7"><i><span>7</span></i><em>Review</em></button>
       <button class="chip out" data-go="actions"><i>›</i><em>Actions</em></button></div></div>
+    <div class="phase ph-tools"><span>Tools</span><div class="chips">
+      <button class="chip" data-go="proc" title="Procedure builder"><i>P</i><em>Procedure</em></button>
+      <button class="chip" data-go="audit" title="GATEWAY audit card"><i>G</i><em>Audit card</em></button>
+      <button class="chip" data-go="tabie" title="Incident investigation (TABIE)"><i>T</i><em>Incidents</em></button></div></div>
   </div>
 </nav>
 
@@ -317,6 +356,8 @@ const GUIDEWORDS = [
   {g:"Checking", items:[["C1","Check not done"],["C2","Check incomplete"],["C3","Right check, wrong item"],["C4","Wrong check, right item"],["C5","Check too early or late"]]},
   {g:"Retrieval (finding information)", items:[["R1","Not obtained"],["R2","Wrong information"],["R3","Incomplete"],["R4","Misread or misunderstood"]]},
   {g:"Communication", items:[["I1","Not passed on"],["I2","Wrong information passed on"],["I3","Only part passed on"],["I4","Unclear"]]},
+  {g:"Information entry", items:[["E1","Wrong value entered"],["E2","Entry not made"],["E3","Entered in the wrong place"]]},
+  {g:"Monitoring", items:[["M1","Monitoring not done"],["M2","Wrong parameter or person monitored"],["M3","Monitoring incomplete or interrupted"]]},
   {g:"Selection", items:[["S1","Nothing selected"],["S2","Wrong selection"]]},
   {g:"Planning", items:[["P1","No plan"],["P2","Wrong plan"]]},
   {g:"Diagnosis", items:[["D1","Situation not recognised"],["D2","Wrong diagnosis"],["D3","Diagnosis too late"]]},
@@ -371,6 +412,11 @@ function toast(m){ const t = $("toast"); t.textContent = m; t.classList.add("on"
 /* ---------------- calculations ---------------- */
 const lvl = v => ({H:3,M:2,L:1})[v] || 0;
 function priority(t){
+  const p = basePriority(t);
+  if(p.n>1 && S && typeof incLinked==="function" && incLinked(t)){ const n = p.n-1; return {n, label:n+" · Incident-linked", cls:"p"+n}; }
+  return p;
+}
+function basePriority(t){
   if(!t.conseq || !t.human) return {n:0, label:"Not rated", cls:"p4"};
   const c = lvl(t.conseq), h = lvl(t.human);
   if(c===3 && h===3) return {n:1, label:"1 · High × High", cls:"p1"};
@@ -472,7 +518,7 @@ function render(){
   ["bReport","bExcel","bSave"].forEach(b=>$(b).hidden = !inStudy);
   $("studyName").innerHTML = inStudy ? `<b>${esc(S.meta.ref||"Study")}</b> · ${esc(S.meta.title||"")}<div class="saved">Saved in this browser</div>` : "";
   document.querySelectorAll(".chip").forEach(c=>{ c.classList.toggle("on", String(view)===c.dataset.go); c.classList.toggle("done", inStudy && /^\d$/.test(c.dataset.go) && stepDone(+c.dataset.go) && String(view)!==c.dataset.go); });
-  const R = {home:vHome, 0:v0, 1:v1, 2:v2, 3:v3, 4:v4, 5:v5, 6:v6, 7:v7, actions:vActions, report:vReport}[view] || vHome;
+  const R = {home:vHome, 0:v0, 1:v1, 2:v2, 3:v3, 4:v4, 5:v5, 6:v6, 7:v7, actions:vActions, report:vReport, proc:vProc, audit:vAudit, tabie:vTabie}[view] || vHome;
   m.innerHTML = R();
   if(S) paintSaved(true);
 }
@@ -561,15 +607,15 @@ function v0(){
 
 /* ---------- step 1: hazards ---------- */
 function v1(){
-  return head(1,"scope","Identify the main hazards","Take the major accident hazards (MAHs) from documents that already exist: safety case or COMAH report, HAZOP, bow ties, risk assessments. Confirm with whoever wrote them that the list is current.")+aiPanel(1)+
+  return head(1,"scope","Identify the main hazards","Take the major accident hazards (MAHs) from documents that already exist: safety case or COMAH report, HAZOP, bow ties, risk assessments. Confirm with whoever wrote them that the list is current. List the safeguards (barriers) each MAH relies on, so tasks can be linked to them.")+aiPanel(1)+mahraCard()+
   (S.hazards.length ? S.hazards.map((h,i)=>`<div class="item"><div class="ih"><b>${esc(h.ref||"MAH")}</b><span class="grow" style="flex:1">${esc(h.title)}</span><button class="btn sm del" data-delk="hazards" data-id="${h.id}">Remove</button></div><div class="ib"><div class="grid g4">
       ${field("Reference", inp("hazards",h.id,"ref",h.ref,"MAH-01"))}
       ${field("Major accident hazard", inp("hazards",h.id,"title",h.title,"Gas release from …"),"span2")}
       ${field("Where it came from", inp("hazards",h.id,"src",h.src,"HAZOP node 4 / bow tie BT-02"))}
       ${field("Worst credible outcome", txt("hazards",h.id,"cons",h.cons,"Fire, explosion, toxic release…"),"span2")}
       ${field("Plant area and how it happens", txt("hazards",h.id,"desc",h.desc,"Sequence of events; human actions that start, stop or limit it"),"span2")}
-    </div></div></div>`).join("") : `<div class="empty"><p>No hazards yet. Add each major accident hazard that this study protects against.</p></div>`)+
-  `<p class="no-print"><button class="btn pri" data-act="addHaz">+ Add a major accident hazard</button></p>`+
+    </div>${sgList(h,i)}</div></div>`).join("") : `<div class="empty"><p>No hazards yet. Add each major accident hazard that this study protects against.</p></div>`)+
+  `<p class="no-print"><button class="btn pri" data-act="addHaz">+ Add a major accident hazard</button></p>`+(S.hazards.length?precheckCard():"")+
   decision("hazClear","Are the main hazards clear yet?","A new design may not have them yet.",{
     out:{yes:`Good. Now <b>write your safety critical task definition</b> (below) and move on to Step 2.`,
          no:`<b>Wait.</b> Do not analyse tasks before the hazards are known, or effort goes into tasks that do not matter. Come back to Step 1 when the hazard studies are done.`}, cls:{yes:"ok",no:"stop"}})+
@@ -597,12 +643,13 @@ function v2(){
         ${field("Procedure", inp("tasks",t.id,"proc",t.proc,"Doc no. or 'none'"))}
         ${field("Why it was chosen", inp("tasks",t.id,"why",t.why,"Linked to MAH-01 / incident …"))}
         </div></details></td>
-      <td><div class="tagset">${S.hazards.map(h=>`<button class="tg ${(t.hazIds||[]).includes(h.id)?"on":""}" data-taghaz="${h.id}" data-id="${t.id}" title="${esc(h.title)}">${esc(h.ref||"MAH")}</button>`).join("")||'<span class="hint">add hazards in Step 1</span>'}</div></td>
+      <td><div class="tagset">${S.hazards.map(h=>`<button class="tg ${(t.hazIds||[]).includes(h.id)?"on":""}" data-taghaz="${h.id}" data-id="${t.id}" title="${esc(h.title)}">${esc(h.ref||"MAH")}</button>`).join("")||'<span class="hint">add hazards in Step 1</span>'}</div>${sgTags(t)}</td>
       <td>${sel("tasks",t.id,"conseq",t.conseq,HML,"—",1)}<div class="hint">${esc(CONSEQ_HELP[t.conseq]||"")}</div></td>
       <td>${sel("tasks",t.id,"human",t.human,HML,"—",1)}<div class="hint">${esc(HUMAN_HELP[t.human]||"")}</div></td>
       <td><span class="pill ${priority(t).cls}">${esc(priority(t).label)}</span></td>
       <td class="no-print"><button class="btn sm go" data-analyse="${t.id}">Analyse →</button> <button class="btn sm del" data-delk="tasks" data-id="${t.id}" title="Remove">✕</button></td></tr>`).join("")}</tbody></table></div>`
     : `<div class="empty"><p>No tasks yet. Add each task that could start, fail to stop, or worsen one of the hazards. Include checks, handovers and decisions.</p></div>`)+
+  (n||S.hazards.some(h=>(h.sg||[]).length)?bowtieCard():"")+
   `<p class="no-print"><button class="btn pri" data-act="addTask">+ Add a task</button></p>`+
   (n ? decision("manageable",`Is the list manageable? (${n} task${n===1?"":"s"})`,"Rule of thumb: about 20 to 30 per safety report.",{
     out:{yes:`<b>Prioritised SCT list ready.</b> Take the highest-priority task into Steps 3 to 6 — click <b>Analyse →</b> on it.`,
@@ -627,7 +674,7 @@ function v3(){
     ${field("Work as done vs work as imagined", txt("tasks",t.id,"wad",t.wad,"Where practice differs from the procedure — usually where the risk is"))}
     ${field("PIFs noticed (conditions that make errors more likely)", txt("tasks",t.id,"pifsSeen",t.pifsSeen,"Access, lighting, time pressure, multitasking…"))}
     ${field("Who does what, with which tools and information", txt("tasks",t.id,"who2",t.who2,"Roles, equipment, displays, radios, permits"))}
-  </div></div>`+
+  </div></div>`+twpCard(t)+fatigueCard(t)+
   navBtns(2, 4, "Step 4: Break down →");
 }
 
@@ -636,7 +683,7 @@ function v4(){
   const bar = taskBar(); const t = cur();
   if(!t) return head(4,"analyse","Break the task down","")+bar;
   const rows = stepsOf(t.id), nums = stepNums(t.id);
-  return head(4,"analyse","Break the task down (HTA)","Goal 0 at the top. Steps numbered 1, 2, 3, each starting with a verb. A plan says when and in what order (fixed, conditional, or repeat until). Two levels is usually enough.")+bar+aiPanel(4)+
+  return head(4,"analyse","Break the task down (HTA)","Goal 0 at the top. One step per line, each starting with a verb. Keep it under about 9 steps across and 3 levels deep. Every step with sub-steps needs a plan (fixed order, conditional, or repeat until). Open Step details to record who, where, the activity type and the critical steps.")+bar+aiPanel(4)+
   `<div class="card"><div class="grid g2">${field("Goal 0 (what the whole task achieves)", inp("tasks",t.id,"goal",t.goal,"0. Prevent gas blow-by by keeping the separator level above the low limit"))}${field("Plan 0 (order of the main steps)", inp("tasks",t.id,"plan",t.plan,"Do 1 continuously; do 2 every 30 min; if level low do 3 then 4; when level normal do 5"))}</div></div>`+
   `<div class="card" style="padding:.3rem 0">${rows.length ? rows.map(s=>`<div class="hta-row l${s.lvl}">
       <div class="hta-num">${nums[s.id]}</div>
@@ -645,10 +692,11 @@ function v4(){
           <span class="inl-dec"><button data-stop="${s.id}" data-v="stop" class="${s.stop==="stop"?"on":""}">Yes — stop here</button><button data-stop="${s.id}" data-v="more" class="${s.stop==="more"?"on":""}">No — break down</button></span></div>
         ${s.stop==="stop"?`<div style="margin-top:.3rem">${inp("steps",s.id,"why",s.why,"Why it is not broken down further (or: no MAH relevance)")}</div>`:""}
         ${s.stop==="more" && s.lvl<2 && !rows.some((r,i)=>i===rows.indexOf(s)+1 && r.lvl>s.lvl)?`<div class="hint" style="margin-top:.3rem">Add sub-steps with <b>+ Sub-step</b>, then repeat the P × C test for each.</div>`:""}
+        ${stepMore(s)}
       </div>
       <div class="hta-ctl no-print">${s.lvl<2?`<button class="btn sm" data-sub="${s.id}">+ Sub-step</button>`:""}<button class="btn sm" data-mv="${s.id}" data-d="-1" title="Move up">↑</button><button class="btn sm" data-mv="${s.id}" data-d="1" title="Move down">↓</button><button class="btn sm" data-ind="${s.id}" data-d="-1" title="Outdent">⇤</button><button class="btn sm" data-ind="${s.id}" data-d="1" title="Indent">⇥</button><button class="btn sm del" data-delk="steps" data-id="${s.id}">✕</button></div>
     </div>`).join("") : `<div class="empty" style="border:0;margin:0"><p>No steps yet. Add the main steps in the order they happen.</p></div>`}</div>`+
-  `<p class="no-print"><button class="btn pri" data-act="addStep">+ Add a main step</button></p>`+
+  `<p class="no-print"><button class="btn pri" data-act="addStep">+ Add a main step</button></p>`+htaCheckCard(t)+
   `<div class="dec"><div class="dia"></div><div style="flex:1"><div class="q">Validated with an operator?<small>Walk them through it step by step; do not just send it to read.</small></div>
     <div class="yn"><button data-val="yes" class="${t.validated===true?"on":""}">Yes</button><button data-val="no" class="${t.validated===false&&t.valSet?"on":""}">Not yet</button></div>
     ${t.validated===true?`<div class="out ok">Good. Gaps found in the walk-through go back into Step 3. ${loop(3,"back to Step 3 if gaps")}</div>`:(t.valSet?`<div class="out">Validate before Step 5 — gaps found here go back into Step 3.</div>`:"")}</div></div>`+
@@ -671,17 +719,19 @@ function v5(){
   navBtns(4, 6, "Step 6: Measures →");
 }
 function failCard(f,i,t){
-  const steps = stepsOf(t.id), nums = stepNums(t.id);
+  const steps = stepsOf(t.id), nums = stepNums(t.id), fx = failExtras(f);
   const dropped = f.credible==="no" || f.mah==="no";
-  return `<div class="item"><div class="ih"><b>F${i+1}</b><span style="flex:1">${esc(f.desc||"New failure")}</span>
+  return `<div class="item${spfOf(f)?" spf":""}"><div class="ih"><b>F${i+1}</b><span style="flex:1">${esc(f.desc||"New failure")}</span>
     ${dropped?`<span class="pill p4">Dropped</span>`:(f.credible==="yes"&&f.mah==="yes"?`<span class="pill p1">Kept</span>`:"")}<button class="btn sm del" data-delk="fails" data-id="${f.id}">Remove</button></div><div class="ib">
     <div class="grid g2">
       ${field("HTA step", sel("fails",f.id,"stepId",f.stepId,steps.map(s=>[s.id,nums[s.id]+" "+s.text]),"— choose —"))}
       ${field("How could it go wrong?", inp("fails",f.id,"desc",f.desc,"The operator does not notice the low-level alarm…"))}
     </div>
+    ${fx.act?`<p class="hint" style="margin:.4rem 0 0">Step type: <b>${esc(fx.act)}</b>. The guideword families that fit it are highlighted.</p>`:`<p class="hint" style="margin:.4rem 0 0">Set the activity type in Step 4 (Step details) to highlight the guidewords that fit this step.</p>`}
     <details class="more" ${f.gw&&f.gw.length?"":"open"}><summary>Guidewords ${f.gw&&f.gw.length?"("+f.gw.join(" ")+")":""}</summary>
-      ${GUIDEWORDS.map(g=>`<div class="tgroup"><div>${esc(g.g)}</div><div class="tagset">${g.items.map(([c,l])=>`<button class="tg ${(f.gw||[]).includes(c)?"on":""}" data-gw="${c}" data-id="${f.id}"><small>${c}</small>${esc(l)}</button>`).join("")}</div></div>`).join("")}
+      ${GUIDEWORDS.slice().sort((a,b)=>(fx.sug.includes(b.g)?1:0)-(fx.sug.includes(a.g)?1:0)).map(g=>`<div class="tgroup ${fx.sug.includes(g.g)?"sug":""}"><div>${esc(g.g)}${fx.sug.includes(g.g)?" · fits this step":""}</div><div class="tagset">${g.items.map(([c,l])=>`<button class="tg ${(f.gw||[]).includes(c)?"on":""}" data-gw="${c}" data-id="${f.id}"><small>${c}</small>${esc(l)}</button>`).join("")}</div></div>`).join("")}
     </details>
+    ${fx.cog?`<details class="more"><summary>Cognitive step: CADET prompts for ${esc(fx.act.toLowerCase())}</summary><table class="tbl cadet"><tbody>${CADET.map(([a,q])=>`<tr><td>${esc(a)}</td><td>${esc(q)}</td></tr>`).join("")}</tbody></table></details>`:""}
     <div class="row" style="margin:.6rem 0">
       <span><b>Is the failure credible?</b></span><span class="inl-dec"><button data-fd="${f.id}" data-f="credible" data-v="yes" class="${f.credible==="yes"?"on":""}">Yes</button><button data-fd="${f.id}" data-f="credible" data-v="no" class="${f.credible==="no"?"on":""}">No</button></span>
       ${f.credible!=="no"?`<span style="margin-left:1rem"><b>If not recovered, could it lead to a MAH?</b></span><span class="inl-dec"><button data-fd="${f.id}" data-f="mah" data-v="yes" class="${f.mah==="yes"?"on":""}">Yes</button><button data-fd="${f.id}" data-f="mah" data-v="no" class="${f.mah==="no"?"on":""}">No</button></span>`:""}
@@ -691,11 +741,13 @@ function failCard(f,i,t){
       ${field("Consequence if not recovered", txt("fails",f.id,"cons",f.cons,""))}
       ${field("Recovery and existing safeguards", txt("fails",f.id,"safe",f.safe,"How it is detected and corrected; barriers"))}
     </div>
+    <div class="row" style="margin:.6rem 0"><span><b>Is there an engineered safeguard, independent of this person, that stops the MAH?</b></span>${oB("fail:"+f.id,"eng",f.eng,[["yes","Yes"],["no","No"]])}
+      ${spfOf(f)?`<span class="pill p1">Single-point human failure</span> <span class="hint">One error leads to the MAH. Look for engineering measures (levels 1–4) in Step 6.</span>`:""}</div>
     <div class="row" style="margin:.6rem 0"><b>Failure type</b> ${FTYPES.map(x=>`<button class="tg ${f.ftype===x?"on":""}" data-ft="${x}" data-id="${f.id}" title="${esc(FTYPE_HELP[x])}">${x}</button>`).join("")} <span class="hint">${esc(FTYPE_HELP[f.ftype]||"This drives Step 6")}</span></div>
     <details class="more" ${f.pifs&&f.pifs.length?"":"open"}><summary>PIFs (${(f.pifs||[]).length} selected)</summary>
       ${PIFS.map(g=>`<div class="tgroup"><div>${esc(g.g)}</div><div class="tagset">${g.items.map(p=>`<button class="tg ${(f.pifs||[]).includes(p)?"on":""}" data-pif="${esc(p)}" data-id="${f.id}">${esc(p)}</button>`).join("")}</div></div>`).join("")}
       ${(f.pifs||[]).filter(p=>!PIFS.some(g=>g.items.includes(p))).map(p=>`<button class="tg on" data-pif="${esc(p)}" data-id="${f.id}">${esc(p)}</button>`).join("")}
-    </details>`}
+    </details>${pifDetail(f)}`}
   </div></div>`;
 }
 
@@ -709,10 +761,12 @@ function v6(){
   const viol = fails.filter(f=>f.ftype==="Violation").length;
   return head(6,"act","Determine safety measures","For each failure, work down the hierarchy of control and take the highest level that is reasonably practicable. Match the measure to the failure type. Check each measure does not bring new failure modes.")+bar+aiPanel(6)+
   `<div class="card"><h3>Hierarchy of control <small>— work from the top</small></h3><ol class="tips">${HIER.map(([n,l])=>`<li>${esc(l)}</li>`).join("")}</ol></div>`+
-  (fails.length ? fails.map((f,i)=>`<div class="item"><div class="ih"><b>${esc(stepLabel(f.stepId).split(" ")[0])}</b><span style="flex:1">${esc(f.desc)}</span>${f.ftype?`<span class="pill p3">${esc(f.ftype)}</span>`:""}</div><div class="ib">
+  (fails.length ? fails.map((f,i)=>`<div class="item"><div class="ih"><b>${esc(stepLabel(f.stepId).split(" ")[0])}</b><span style="flex:1">${esc(f.desc)}</span>${spfOf(f)?`<span class="pill p1">Single-point</span>`:""}${f.ftype?`<span class="pill p3">${esc(f.ftype)}</span>`:""}</div><div class="ib">
       ${f.ftype?`<p class="hint">Suits a ${esc(f.ftype.toLowerCase())}: ${esc(FTYPE_FIX[f.ftype])}</p>`:`<p class="hint">Set the failure type in Step 5 to get advice on which measures suit it.</p>`}
+      ${spfOf(f)&&!(f.meas||[]).some(m=>+m.hier<=4&&m.alarp!=="Reject")?`<div class="notice bad">Single-point human failure: no engineering measure (levels 1–4) adopted yet. Procedures and training alone are not normally enough here.</div>`:""}
       ${(f.meas||[]).map(m=>measRow(f,m)).join("")}
-      <button class="btn sm pri no-print" data-addm="${f.id}">+ Add measure</button></div></div>`).join("")
+      <button class="btn sm pri no-print" data-addm="${f.id}">+ Add measure</button>
+      <div style="margin-top:.6rem">${field("ALARP statement for this failure", oT("fail:"+f.id,"alarpStmt",f.alarpStmt,"Why the remaining risk is ALARP with the adopted measures, and why the rejected ones are not reasonably practicable"))}</div></div></div>`).join("")
     : `<div class="empty"><p>No kept failures for this task. ${loop(5,"Go to Step 5")}</p></div>`)+
   (all.length ? decision("weak6_"+t.id,"Are the measures nearly all “retrain” or “update procedure” (level 5), or very few?", weak?`<b style="color:var(--red)">${Math.round(all.filter(x=>+x.m.hier===5).length/all.length*100)}% of the adopted measures here are level 5.</b>`:"",{
       out:{yes:`<b>Suspect the analysis.</b> The hierarchy was skipped or failures were not matched to type. ${loop(5,"back to Step 5")}`,
@@ -730,7 +784,8 @@ function measRow(f,m){
     </div>
     <div class="row" style="margin:.5rem 0"><b>ALARP: is the benefit worth the cost and disruption?</b>
       <span class="inl-dec">${[["Adopt","Yes — adopt"],["Reject","No — reject"],["Decide","Not decided"]].map(([v,l])=>`<button data-alarp="${v}" data-fid="${f.id}" data-mid="${m.id}" class="${m.alarp===v?"on":""}">${l}</button>`).join("")}</span>
-      <button class="btn sm del no-print" data-delm="${m.id}" data-fid="${f.id}" style="margin-left:auto">Remove</button></div>
+      <span style="margin-left:auto" title="One change that gives a big risk reduction">${oC("meas:"+f.id+":"+m.id,"lev",m.lev,"Point of leverage")}</span>
+      <button class="btn sm del no-print" data-delm="${m.id}" data-fid="${f.id}">Remove</button></div>
     ${m.alarp==="Reject" ? field("Reason for rejecting (part of the ALARP argument)", `<input type="text" data-mf="reason" data-fid="${f.id}" data-mid="${m.id}" value="${esc(m.reason)}" placeholder="Why it is not reasonably practicable">`)
       : m.alarp==="Adopt" ? `<div class="grid g4">${field("Owner", `<input type="text" data-mf="owner" data-fid="${f.id}" data-mid="${m.id}" value="${esc(m.owner)}">`)}${field("Due date", `<input type="date" data-mf="due" data-fid="${f.id}" data-mid="${m.id}" value="${esc(m.due)}">`)}${field("Status", `<select data-mf="status" data-fid="${f.id}" data-mid="${m.id}">${["Open","In progress","Closed"].map(x=>`<option${m.status===x?" selected":""}>${x}</option>`).join("")}</select>`)}${field("Why adopted (optional)", `<input type="text" data-mf="reason" data-fid="${f.id}" data-mid="${m.id}" value="${esc(m.reason)}">`)}</div>` : ""}
   </div>`;
@@ -753,6 +808,13 @@ function weakSigns(){
   if(rej) out.push([6,`${rej} rejected measure(s) have no written reason.`]);
   const own = a.filter(x=>!x.m.owner||!x.m.due).length;
   if(own) out.push([6,`${own} action(s) have no owner or due date.`]);
+  const spf = kept.filter(f=>spfOf(f) && !(f.meas||[]).some(m=>+m.hier<=4&&m.alarp!=="Reject")).length;
+  if(spf) out.push([6,`${spf} single-point human failure(s) have no engineering measure adopted.`]);
+  if(S.hazards.length && !S.hazards.some(h=>(h.sg||[]).length)) out.push([1,"No safeguards listed for the MAHs, so tasks cannot be linked to the bow-tie barriers."]);
+  const unl = allSg().filter(x=>humanSg(x.g) && !S.tasks.some(t=>(t.sgIds||[]).includes(x.g.id))).length;
+  if(unl) out.push([2,`${unl} human-reliant safeguard(s) have no safety critical task behind them.`]);
+  const anl = S.tasks.filter(t=>stepsOf(t.id).length); const hi = anl.filter(t=>htaIssues(t).length>2).length;
+  if(hi) out.push([4,`${hi} HTA(s) break several of the HTA rules (verbs, width, plans, critical steps).`]);
   return out;
 }
 function v7(){
@@ -761,7 +823,7 @@ function v7(){
   return head(7,"learn","Review the process","Score the study against the quality check, fix weak steps, feed the results back, then take the next task.")+aiPanel(7)+
   `<div class="stats"><div class="stat"><b>${S.hazards.length}</b><span>Hazards</span></div><div class="stat"><b>${S.tasks.length}</b><span>Safety critical tasks</span></div><div class="stat"><b>${S.steps.length}</b><span>HTA steps</span></div><div class="stat"><b>${keptFails().length}</b><span>Failures kept</span></div><div class="stat"><b>${actions().length}</b><span>Actions</span></div></div>`+
   `<div class="grid g2"><div class="card"><h3>Quality check</h3><ul class="checks">${QCHECKS.map((q,i)=>`<li><label><input type="checkbox" data-qc="${i}" ${S.review.qc[i]?"checked":""}> <span>${esc(q)}</span></label></li>`).join("")}</ul></div>
-  <div class="card"><h3>Any signs of a weak study? <small>— found automatically</small></h3>${w.length?`<ul class="tips">${w.map(([s,m])=>`<li>${esc(m)} ${loop(s,"fix in Step "+s)}</li>`).join("")}</ul>`:`<div class="notice good" style="margin:0">No weak signs found.</div>`}</div></div>`+
+  <div class="card"><h3>Any signs of a weak study? <small>— found automatically</small></h3>${w.length?`<ul class="tips">${w.map(([s,m])=>`<li>${esc(m)} ${loop(s,"fix in Step "+s)}</li>`).join("")}</ul>`:`<div class="notice good" style="margin:0">No weak signs found.</div>`}</div></div>`+hcCard()+mahraFeedbackCard()+
   `<div class="card"><h3>Feed back</h3><div class="grid g2">
     ${field("Updates to the safety case and SMS", `<textarea data-r="feedback" placeholder="What changes, who owns it">${esc(S.review.feedback)}</textarea>`)}
     ${field("Reviewer notes and how the method will be adapted next time", `<textarea data-r="notes">${esc(S.review.notes)}</textarea>`)}</div></div>`+
@@ -790,13 +852,22 @@ function vReport(){
   return `<div class="report"><div class="row" style="align-items:center;margin-bottom:.8rem"><img src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAQDAwQDAwQEBAQFBQQFBwsHBwYGBw4KCggLEA4RERAOEA8SFBoWEhMYEw8QFh8XGBsbHR0dERYgIh8cIhocHRz/2wBDAQUFBQcGBw0HBw0cEhASHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBz/wAARCAFJAWgDASIAAhEBAxEB/8QAHQABAAICAwEBAAAAAAAAAAAAAAcIBQYDBAkCAf/EAFwQAAEDAwIDBQUDBAsJDAsBAAEAAgMEBQYHERIhMQgTQVFhFCJxgZEyQqEVUmKxIzNDU3KCorLB0dIWF0ZjhJKVs9MJGCQlJ1RkZXOUo/AmNTdFVnWDhZPC4fH/xAAcAQEAAgIDAQAAAAAAAAAAAAAABAYDBQECBwj/xAA9EQABAwIDBAcFBgYDAQEAAAABAAIDBBEFITEGEkFRE2FxgZGh0SIyscHwFDRCUnLhByMzNbLxFWKSgqL/2gAMAwEAAhEDEQA/AL+IiIiIiIiIiIiInyREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREWk6iaqY7ppQ99dqnjrHt3hooSDLJ67fdb6nl8VjllZE0vkNgscsrIml8hsAt2WoZRqliOHl7LreqZlQ0c6eJ3eS/5rd9vnsqcagdpLK81fLTUc5tFrduBBSOIc4fpSdT8th6KJzUSTu4pHlxPMklV6rx+2VO3vPoq9U4+dKdvefT1PcrhXvtZ2iFzo7NZp6jylqZAwf5rd/wBa0ut7UOVVjiKWGhpGnpwQ8R/lEqvEXVZCF3JV+oxWtk1kI7MvgtRJiFXKfakPdl8FMUmvOcVJ3/LBZv4MiYP1NXJBrRm24P5cmJ9WNP8AQopgJWUp9zstTJWVN79K7/0fVdGzTXvvu8T6qXqHW3Nmbb3SOQeUlPGf6FtVs19v8RaK2hoKlviWh0bj+JH4KEKUnksxA3fZcNxeui92Z3eb/G6nxVc7fxnxVkrNrjZa8tZXUlVRPPVw2lYPmOf4KQLVfbbe4u8t9bBUtHURu5j4jqFUKlbtss/bpJaaVksMj4pWncPY4tI+YW0pdr6qM2naHjwPp5LaQ4jL+MXVrkUS4zqPXU/BDdB7VD070DaRv9BUpUNfT3GnbPTStkjd4jqPQjwV0w7GKXEG/wAl2fI6/v3LbRTslHsrsIiLaLMiBERERERERERERERERERERERERERERERERERERERERERERERERERERERERFHmr2plLpvjNRWOIdWvbwws3+8eQ/8APoT4KLWVkdHCZpdB4k8AOsrHNK2Fhkecgtd1v11o9M6J1Bb+7qchmb7rDzbTj85w8T5BUSv2Q3HJblUXC5VctTV1DuKSSR25cf8Az4eC4L7fq3I7tVXGvmdNUVDy9znHxK6LeqplRUzVTukm7hwH1xPHyVGraySrk336DQcv3XYjC7kS6ca79LG6aWOKJj5JnnZkcbS5zj5ADmVEcCcgo1r6LsxFd6ELdsf0H1GyBjZKbGpKSF3MS3OVtONv4J9/8FvdJ2Rc0qmg1mUWeh36tp4pJSPmQ1ZW4TVzZhlu3JTI8PqZM2sPwUPQnbbyWQhraaMDjqIWfwngKWpexXc5W7uzmJzvHioXEf6xYS5di3KYGudb8hs9UR92VkkJP4OC7O2dqdXD4eqkf8XVNzLfgtQgvtsjI4rhSj4yt/rWao77bJSA240ZP/bN/rWnZJ2dtR8ZY+WfG5quBnMy297agbefC33vwUXVEEtPO+CaJ8U0Z2fHI0tc0+oPMKDLgpZk+47licySI2e23arUUDo5wDE9kjfNjgR+C2Gji6Km1PPPSyB8E0kTx96NxafwW5WTUjKbMW91dJJ4x+51QEoPzPP6FQZMHcM2Ov5eq7tqWt94K2lLH0Wx2m81NknbLA7l95h6OHqoDxXXijlLIb7QOpnHl7RTbvZ82nmPlupapLxRXejZV0FVFU07+j43bj4HyPoVCc2ajcJBdpGhCnw1DHZsOanmy3mnvdE2opzsej2Hqw+RWRUFYxkzsfvEcrnH2WUhkzf0fP4jqp0BDmhzSC0jcEeIXpez2MjE6cl3vtyd8j3/ABut5Sz9M3PUL9REW/UlERERERERERERERERERERERERERERERERERERERERERERERavqFnFDp1ilbf69jpWQbMjhYdnTSOOzWg+HPx8ACur3tY0ucbALNTwSVErYYRdziABzJW0IqUVna5zWerdJS2+z09PvyhdE9529XcQ3+gUpaU9qS2Znd6awZDRx2q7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" alt="risk2Safe" style="height:70px"><div class="grow"><h1 style="font-size:1.4rem">${esc(m.title||"SCTA study")}</h1><div class="hint">${esc([m.ref,"Rev "+m.rev,m.date,m.site,m.unit].filter(Boolean).join(" · "))}</div></div><button class="btn pri no-print" data-act="print">Print / save as PDF</button></div>`+
   `<div class="card"><b>Lead:</b> ${esc(m.lead)||"—"}<br><b>Team:</b> ${esc(m.team).replace(/\n/g,"; ")||"—"}<br><b>Scope:</b> ${esc(m.scope)||"—"}<br><b>SCT definition:</b> ${esc(m.sctDef)||"—"}</div>`+
   (S.review.summary||S.review.findings||S.review.conclusion ? `<h2>Executive summary</h2>${S.review.summary?`<p style="white-space:pre-wrap">${esc(S.review.summary)}</p>`:""}${S.review.findings?`<h3>Key findings</h3><ul>${S.review.findings.split(/\n+/).filter(x=>x.trim()).map(x=>`<li>${esc(x.replace(/^[-•*]\s*/,""))}</li>`).join("")}</ul>`:""}${S.review.conclusion?`<h3>Conclusion</h3><p style="white-space:pre-wrap">${esc(S.review.conclusion)}</p>`:""}` : "")+
+  ((S.mahra||{}).band||(S.mahra||{}).why ? `<div class="card"><b>Why this study:</b> ${esc((S.mahra||{}).why)||"—"}<br><b>Risk band:</b> ${esc((BANDS.find(b=>b[0]===(S.mahra||{}).band)||["",""])[1])||"—"}<br><b>Credit taken for people:</b> ${esc((CREDIT_STUDY.find(b=>b[0]===(S.mahra||{}).credit)||["",""])[1])||"—"}</div>` : "")+
+  (S.hc && HC.some((_,i)=>+((S.hc[i+1]||{}).s)) ? `<p><b>HRA Health Check:</b> ${HC.reduce((a,_,i)=>a+(+((S.hc[i+1]||{}).s)||0),0)} / 100 — ${esc(HC_BAND(HC.reduce((a,_,i)=>a+(+((S.hc[i+1]||{}).s)||0),0)))}</p>` : "")+
   `<h2>1 Major accident hazards</h2>`+T(["Ref","Hazard","Source","Worst outcome"],S.hazards.map(h=>[h.ref,h.title,h.src,h.cons]))+
+  (allSg().length ? `<h3>Safeguards (bow-tie barriers) and the tasks behind them</h3>`+T(["Code","MAH","Safeguard","Side","Type","Credit to people","Degraded","Tasks"],allSg().map(x=>[x.code,x.h.ref,x.g.text,x.g.side,x.g.kind,humanSg(x.g)?x.g.credit:"",x.g.degraded?"Yes":"",S.tasks.filter(t=>(t.sgIds||[]).includes(x.g.id)).map(t=>t.ref).join(", ")||(humanSg(x.g)?"NONE":"")])) : "")+
+  (precheck().length ? `<h3>Pre-check findings</h3><ul class="flags">${precheck().map(([c,m])=>`<li class="${c}">${esc(m)}</li>`).join("")}</ul>` : "")+
   `<h2>2 Safety critical tasks (prioritised)</h2>`+T(["Ref","Task","MAH","Consequence","Human involvement","Priority","Why chosen"],sortedTasks().map(t=>[t.ref,t.title,(t.hazIds||[]).map(hazRef).join(", "),t.conseq,t.human,priority(t).label,t.why]))+
   `<h2>3 How the tasks are really done</h2>`+T(["Task","Documents","Interviews","Observation","Work as done vs imagined","PIFs noticed"],S.tasks.map(t=>[t.ref,t.ev&&t.ev.docs?"Yes":"No",t.ev&&t.ev.intv?"Yes":"No",t.ev&&t.ev.obs?"Yes":"No",t.wad,t.pifsSeen]))+
-  `<h2>4 Task breakdown (HTA)</h2>`+S.tasks.map(t=>{ const n = stepNums(t.id); return `<p><b>${esc(t.ref)} ${esc(t.title)}</b><br><span class="hint">0. ${esc(t.goal||"")} ${t.plan?"· Plan 0: "+esc(t.plan):""} ${t.validated?"· validated with operator":""}</span></p>`+T(["No.","Step","Stop / break down"],stepsOf(t.id).map(s=>[" ".repeat(s.lvl*4)+n[s.id],s.text,s.stop==="stop"?"Stop: "+(s.why||""):s.stop==="more"?"Broken down":""])); }).join("")+
-  `<h2>5 Human failures and PIFs</h2>`+T(["Task","Step","Guidewords","Failure","Type","Consequence","Recovery & safeguards","PIFs","Kept?"],S.fails.map(f=>{ const t = S.tasks.find(x=>x.id===f.taskId)||{}; return [t.ref,stepLabel(f.stepId),(f.gw||[]).join(" "),f.desc,f.ftype,f.cons,f.safe,(f.pifs||[]).join("; "),(f.credible==="no"||f.mah==="no")?"Dropped: "+(f.dropWhy||""):"Kept"]; }))+
+  `<h2>4 Task breakdown (HTA)</h2>`+S.tasks.map(t=>{ const n = stepNums(t.id); return `<p><b>${esc(t.ref)} ${esc(t.title)}</b><br><span class="hint">0. ${esc(t.goal||"")} ${t.plan?"· Plan 0: "+esc(t.plan):""} ${t.validated?"· validated with operator":""}</span></p>`+T(["No.","Step","Who","Type","Critical","Plan / stop"],stepsOf(t.id).map(s=>[" ".repeat(s.lvl*4)+n[s.id],s.text,s.role||"",s.act||"",s.crit?"⚑ "+hazRef(s.crit):"",[s.plan?"Plan: "+s.plan:"",s.stop==="stop"?"Stop: "+(s.why||""):s.stop==="more"?"Broken down":""].filter(Boolean).join(" · ")]))+((t.twp||[]).length?`<p class="hint">Task-wide PIFs: ${(t.twp||[]).map(p=>esc((p.sign==="-"?"− ":p.sign==="+"?"+ ":"")+p.text+(p.rating?" ("+p.rating+"/9)":""))).join("; ")}${fatigueScore(t)!=null?" · Fatigue rating "+fatigueScore(t)+"/9":""}</p>`:""); }).join("")+
+  `<h2>5 Human failures and PIFs</h2>`+T(["Task","Step","Guidewords","Failure","Type","Consequence","Recovery & safeguards","PIFs","Kept?"],S.fails.map(f=>{ const t = S.tasks.find(x=>x.id===f.taskId)||{}; return [t.ref,stepLabel(f.stepId),(f.gw||[]).join(" "),f.desc,f.ftype,f.cons,f.safe,pifText(f),(f.credible==="no"||f.mah==="no")?"Dropped: "+(f.dropWhy||""):spfOf(f)?"Kept · SINGLE-POINT":"Kept"]; }))+
   `<h2>6 Safety measures and ALARP</h2>`+T(["Task","Failure","Measure","Level","Prevent / mitigate","ALARP","Reason","Owner","Due","Status"],allMeasures().map(x=>[x.t.ref,x.f.desc,x.m.text,x.m.hier,x.m.pm,x.m.alarp==="Decide"?"Not decided":x.m.alarp==="Adopt"?"Adopted":"Rejected",x.m.reason,x.m.owner,x.m.due,x.m.status]))+
+  (keptFails().some(f=>f.alarpStmt) ? `<h3>ALARP statements</h3>`+T(["Task","Failure","ALARP statement"],keptFails().filter(f=>f.alarpStmt).map(f=>[(S.tasks.find(x=>x.id===f.taskId)||{}).ref,f.desc,f.alarpStmt])) : "")+
   `<h2>7 Review</h2>`+T(["Quality check","Met"],QCHECKS.map((q,i)=>[q,S.review.qc[i]?"Yes":"No"]))+
+  (S.hc && HC.some((_,i)=>+((S.hc[i+1]||{}).s)) ? `<h3>HRA Health Check</h3>`+T(["#","Marker","Score","Evidence","Fix"],HC.map(([nm],i)=>{ const h = S.hc[i+1]||{}; return [i+1,nm,h.s||"",h.ev||"",h.fix||""]; })) : "")+
+  `<h3>Feed back to the risk assessment (MAHRA)</h3>`+T(["MAH","Human-reliant safeguards","SCTs","Critical steps","Single-point human failures"],S.hazards.map((h,hi)=>{ const sg = h.sg||[]; return [h.ref, sg.filter(humanSg).map(g=>(hi+1)+"."+(sg.indexOf(g)+1)+" "+g.text).join("; "), S.tasks.filter(t=>(t.hazIds||[]).includes(h.id)).map(t=>t.ref).join(", "), S.steps.filter(s=>s.crit===h.id).length, S.fails.filter(f=>spfOf(f)&&(S.steps.find(s=>s.id===f.stepId)||{}).crit===h.id).length]; }))+
+  (S.review.degraded||S.review.credit||S.review.newMah ? `<div class="card"><b>Degraded safeguards:</b> ${esc(S.review.degraded)||"—"}<br><b>Credit for human performance:</b> ${esc(S.review.credit)||"—"}<br><b>New MAHs or failure paths:</b> ${esc(S.review.newMah)||"—"}</div>` : "")+
+  ((S.incidents||[]).length ? `<h3>Incidents investigated (TABIE)</h3>`+T(["Ref","Incident","Date","Linked tasks","Initiating event","Interventions"],S.incidents.map(x=>[x.ref,x.title,x.date,(x.tasks||[]).map(id=>(S.tasks.find(t=>t.id===id)||{}).ref).join(", "),x.init||"",x.actions||""])) : "")+
   `<div class="card" style="margin-top:.8rem"><b>Feed back:</b> ${esc(S.review.feedback)||"—"}<br><b>Notes:</b> ${esc(S.review.notes)||"—"}</div>`+
   `<p class="hint print-only">Prepared with SCTA Studio by risk2Safe — Safety up. Risk down.</p></div>`;
 }
@@ -920,13 +991,18 @@ function downloadExcel(){
   const sheets = [
     {name:"Study", widths:[24,90], rows:[["Field","Value"],["Reference",m.ref],["Title",m.title],["Revision",m.rev],["Date",m.date],["Site",m.site],["Unit",m.unit],["Lead",m.lead],["Team",m.team],["Scope",m.scope],["SCT definition",m.sctDef],["First SCTA on site?",S.dec.first||""]]},
     {name:"1 Hazards", widths:[10,40,30,40,50], rows:[["Ref","Major accident hazard","Source","Worst credible outcome","How it happens"]].concat(S.hazards.map(h=>[h.ref,h.title,h.src,h.cons,h.desc]))},
+    {name:"1b Safeguards", widths:[7,10,45,11,15,18,10,30], rows:[["Code","MAH","Safeguard / barrier","Side","Type","Credit to people","Degraded","Tasks behind it"]].concat(allSg().map(x=>[x.code,x.h.ref,x.g.text,x.g.side,x.g.kind,humanSg(x.g)?x.g.credit:"",x.g.degraded?"Yes":"",S.tasks.filter(t=>(t.sgIds||[]).includes(x.g.id)).map(t=>t.ref).join(", ")])).concat([["","","MAHRA: why "+((S.mahra||{}).why||"")+" · band "+((S.mahra||{}).band||"")+" · credit "+((S.mahra||{}).credit||""),"","","","",""]]).concat(precheck().map(([c,m])=>["",c==="bad"?"FLAG":"CHECK",m,"","","","",""]))},
     {name:"2 Tasks", widths:[9,45,22,20,12,12,16,40], rows:[["Ref","Safety critical task","Type","Who","Linked MAH","Consequence","Human involvement","Priority","Why chosen"].slice(0,9)].concat(sortedTasks().map(t=>[t.ref,t.title,t.type,t.who,(t.hazIds||[]).map(hazRef).join(", "),t.conseq,t.human,priority(t).label,t.why]))},
-    {name:"3 Understand", widths:[9,11,11,11,40,40,40], rows:[["Task","Documents","Interviews","Observation","Evidence notes","Work as done vs imagined","PIFs noticed"]].concat(S.tasks.map(t=>[t.ref,t.ev&&t.ev.docs?"Yes":"No",t.ev&&t.ev.intv?"Yes":"No",t.ev&&t.ev.obs?"Yes":"No",t.evNotes,t.wad,t.pifsSeen]))},
-    {name:"4 HTA", widths:[9,8,70,40], rows:[["Task","No.","Step","Stop / break down"]].concat(S.tasks.flatMap(t=>{ const n = stepNums(t.id); return [[t.ref,"0",t.goal||t.title,t.plan?"Plan 0: "+t.plan:""]].concat(stepsOf(t.id).map(s=>[t.ref,n[s.id],"    ".repeat(s.lvl)+s.text,s.stop==="stop"?"Stop: "+(s.why||""):s.stop==="more"?"Broken down":""])); }))},
-    {name:"5 Failures", widths:[9,30,10,40,10,30,30,30,16], rows:[["Task","Step","Guidewords","Potential failure","Type","Consequence","Recovery & safeguards","PIFs","Kept / dropped"]].concat(S.fails.map(f=>{ const t = S.tasks.find(x=>x.id===f.taskId)||{}; return [t.ref,stepLabel(f.stepId),(f.gw||[]).join(" "),f.desc,f.ftype,f.cons,f.safe,(f.pifs||[]).join("; "),(f.credible==="no"||f.mah==="no")?"Dropped: "+(f.dropWhy||""):"Kept"]; }))},
+    {name:"3 Understand", widths:[9,11,11,11,40,40,40,12,30], rows:[["Task","Documents","Interviews","Observation","Evidence notes","Work as done vs imagined","PIFs noticed","Fatigue (1-9)","Workload"]].concat(S.tasks.map(t=>[t.ref,t.ev&&t.ev.docs?"Yes":"No",t.ev&&t.ev.intv?"Yes":"No",t.ev&&t.ev.obs?"Yes":"No",t.evNotes,t.wad,t.pifsSeen,fatigueScore(t)==null?"":fatigueScore(t),[(t.wl||{}).over==="yes"?"overload":"",(t.wl||{}).under==="yes"?"underload":"",(t.wl||{}).sw==="yes"?"quiet-to-busy switch":""].filter(Boolean).join(", ")]))},
+    {name:"3b Task-wide PIFs", widths:[9,50,8,8,40], rows:[["Task","Specific PIF","+ / −","Rating 1-9","Evidence"]].concat(S.tasks.flatMap(t=>(t.twp||[]).map(p=>[t.ref,p.text,p.sign==="-"?"−":p.sign,p.rating?+p.rating:"",p.ev])))},
+    {name:"4 HTA", widths:[9,8,60,16,14,18,12,30,30,30,30,30,40], rows:[["Task","No.","Step","Who","Where","Activity type","Critical (MAH)","Plan","Work as done note","WARNING","Comment","HOLD point","Stop / break down"]].concat(S.tasks.flatMap(t=>{ const n = stepNums(t.id); return [[t.ref,"0",t.goal||t.title,"","","","",t.plan?"Plan 0: "+t.plan:"","","","","",""]].concat(stepsOf(t.id).map(s=>[t.ref,n[s.id],"    ".repeat(s.lvl)+s.text,s.role||"",s.loc||"",s.act||"",s.crit?hazRef(s.crit):"",s.plan||"",s.wadn||"",s.warning||"",s.comment||"",s.hold||"",s.stop==="stop"?"Stop: "+(s.why||""):s.stop==="more"?"Broken down":""])); }))},
+    {name:"4b Cognitive (CTA)", widths:[9,8,40].concat(CTA_Q.map(()=>30)), rows:[["Task","No.","Step"].concat(CTA_Q.map(q=>q[1]))].concat(S.steps.filter(s=>s.cta&&Object.values(s.cta).some(Boolean)).map(s=>{ const t = S.tasks.find(x=>x.id===s.taskId)||{}; return [t.ref,stepNums(s.taskId)[s.id],s.text].concat(CTA_Q.map(q=>s.cta[q[0]]||"")); }))},
+    {name:"5 Failures", widths:[9,30,10,40,10,30,30,14,50,16,40], rows:[["Task","Step","Guidewords","Potential failure","Type","Consequence","Recovery & safeguards","Engineered safeguard?","PIFs (+ helps / − hurts, rating 1-9)","Kept / dropped","ALARP statement"]].concat(S.fails.map(f=>{ const t = S.tasks.find(x=>x.id===f.taskId)||{}; return [t.ref,stepLabel(f.stepId),(f.gw||[]).join(" "),f.desc,f.ftype,f.cons,f.safe,f.eng==="no"?"No — single-point":f.eng==="yes"?"Yes":"",pifText(f),(f.credible==="no"||f.mah==="no")?"Dropped: "+(f.dropWhy||""):"Kept",f.alarpStmt||""]; }))},
     {name:"6 Measures", widths:[9,35,45,7,14,12,30,16,12,11], rows:[["Task","Failure","Measure","Level","Prevent / mitigate","ALARP","Reason","Owner","Due","Status"]].concat(allMeasures().map(x=>[x.t.ref,x.f.desc,x.m.text,+x.m.hier,x.m.pm,x.m.alarp==="Decide"?"Not decided":x.m.alarp==="Adopt"?"Adopted":"Rejected",x.m.reason,x.m.owner,x.m.due,x.m.status]))},
     {name:"Action register", widths:[6,9,35,45,7,16,12,11], rows:[["No.","Task","Failure","Action","Level","Owner","Due","Status"]].concat(actions().map((x,i)=>[i+1,x.t.ref,x.f.desc,x.m.text,+x.m.hier,x.m.owner,x.m.due,x.m.status||"Open"]))},
-    {name:"7 Review", widths:[80,8], rows:[["Quality check","Met"]].concat(QCHECKS.map((q,i)=>[q,S.review.qc[i]?"Yes":"No"])).concat([["Feed back: "+(S.review.feedback||""),""],["Notes: "+(S.review.notes||""),""],["Executive summary: "+(S.review.summary||""),""],["Key findings: "+(S.review.findings||""),""],["Conclusion: "+(S.review.conclusion||""),""]])}
+    {name:"Health Check", widths:[4,30,8,40,40], rows:[["#","Marker","Score","Evidence","Fix"]].concat(HC.map(([nm],i)=>{ const h = (S.hc||{})[i+1]||{}; return [i+1,nm,h.s?+h.s:"",h.ev||"",h.fix||""]; })).concat([["","Total out of 100",HC.reduce((a,_,i)=>a+(+(((S.hc||{})[i+1]||{}).s)||0),0),HC_BAND(HC.reduce((a,_,i)=>a+(+(((S.hc||{})[i+1]||{}).s)||0),0)),""]])},
+    {name:"Incidents (TABIE)", widths:[10,30,12,14,8,40,14,12,10,30,8], rows:[["Incident","Title","Date","Linked tasks","Lvl","Event / task step","Activity type","Failure occurred","Could occur","Main PIF / conditions","PIF 1-9"]].concat((S.incidents||[]).flatMap(x=>[[x.ref,x.title,x.date,(x.tasks||[]).map(id=>(S.tasks.find(t=>t.id===id)||{}).ref).join(", "),"","ASAP: "+ASAP.map(([k,l])=>l+": "+(x[k]||"")).join(" | "),"","","","",""]].concat((x.events||[]).map(e=>[x.ref,"","","",e.lvl==="1"?"1.1":"1",e.text,e.act||"",e.occ||"",e.could||"",[e.pif,e.cond].filter(Boolean).join(": ")+(e.nc?" (non-compliance)":""),e.r?+e.r:""]))))},
+    {name:"7 Review", widths:[80,8], rows:[["Quality check","Met"]].concat(QCHECKS.map((q,i)=>[q,S.review.qc[i]?"Yes":"No"])).concat([["Feed back: "+(S.review.feedback||""),""],["Notes: "+(S.review.notes||""),""],["Executive summary: "+(S.review.summary||""),""],["Key findings: "+(S.review.findings||""),""],["Conclusion: "+(S.review.conclusion||""),""],["Degraded safeguards: "+(S.review.degraded||""),""],["Credit for human performance: "+(S.review.credit||""),""],["New MAHs or failure paths: "+(S.review.newMah||""),""]])}
   ];
   saveBlob(xlsx(sheets), fname()+".xlsx");
   toast("Excel workbook downloaded.");
@@ -943,25 +1019,31 @@ function example(){
     scope:"Human actions that prevent gas blow-by from the separator into the bullet tank on low separator level, from monitoring through stop, confirmation and restart. From the HAZOP scenario 'gas blow-by to BT on low separator level'.",
     sctDef:"Any task whose failure could start, fail to prevent, or worsen gas blow-by to the bullet tank, including checking, communication and handover between panel and field operators."});
   s.dec = {first:"yes", hazClear:"yes", studies:"yes", manageable:"yes"};
-  s.hazards = [{id:H,ref:"MAH-01",title:"Gas blow-by from separator into bullet tank",src:"HAZOP — low level / gas blow-by scenario",cons:"Gas released from the BT atmospheric vent: flammable cloud, fire or explosion; possible BT overpressure (no PSV)",desc:"On low or lost separator level, gas passes through the liquid outlet to the bullet tank. The BT is open-vented and has no PSV. There is no automatic low-level trip: the operator is the only barrier."}];
+  s.mahra = {why:"HAZOP found the operator is the only barrier against gas blow-by to the open-vented bullet tank.", band:"TIF", credit:"one"};
+  s.hazards = [{id:H,ref:"MAH-01",title:"Gas blow-by from separator into bullet tank",src:"HAZOP — low level / gas blow-by scenario",cons:"Gas released from the BT atmospheric vent: flammable cloud, fire or explosion; possible BT overpressure (no PSV)",desc:"On low or lost separator level, gas passes through the liquid outlet to the bullet tank. The BT is open-vented and has no PSV. There is no automatic low-level trip: the operator is the only barrier.",
+    sg:[{id:"sg-ex1",text:"Low-level alarm on the DCS with panel operator response (stop the transfer)",side:"Prevent",kind:"Human-reliant",credit:"≤10×",degraded:false},
+        {id:"sg-ex2",text:"Local level checks by the field operator every 30 minutes",side:"Prevent",kind:"Human-reliant",credit:"Unclear",degraded:false},
+        {id:"sg-ex3",text:"Bullet tank atmospheric vent to a safe location",side:"Mitigate",kind:"Engineered",credit:"",degraded:false}]}];
   s.tasks = [
-    {id:T1,ref:"SCT-01",title:"Detect low separator level and stop the transfer before gas blow-by",type:"Inspection or monitoring",who:"Panel operator and field operator",proc:"[Separator SOP no.]",hazIds:[H],conseq:"H",human:"H",why:"HAZOP scenario; operator is the only barrier against blow-by",
+    {id:T1,ref:"SCT-01",title:"Detect low separator level and stop the transfer before gas blow-by",type:"Inspection or monitoring",who:"Panel operator and field operator",proc:"[Separator SOP no.]",hazIds:[H],sgIds:["sg-ex1","sg-ex2"],conseq:"H",human:"H",why:"HAZOP scenario; operator is the only barrier against blow-by",
+     twp:[{id:"pw1",text:"Panel unattended while the operator is at the hot oil unit during transfers",sign:"-",rating:"3",ev:"Interviews (planned)"},{id:"pw2",text:"Experienced operators who know the blow-by history",sign:"+",rating:"7",ev:"Supervisor"}],
+     fatigue:{work:"4",sleep:"5",rot:"4"},wl:{over:"yes",under:"yes"},
      ev:{docs:true,intv:false,obs:false},evNotes:"Planned: read SOP; interview two panel and two field operators; walk-through of the climb to the gauge and the stop actions.",wad:"[To confirm] Local checks may be skipped in rain or at night; panel may be unattended while the operator is at the hot oil unit.",pifsSeen:"Panel unattended during transfers; ladder access to gauge; radio communication in noise.",goal:"Prevent gas blow-by by keeping the separator level above the low limit",plan:"Do 1 continuously and 2 every 30 min; if level low do 3, then 4; when level is normal do 5",validated:false},
-    {id:T2,ref:"SCT-02",title:"Test and reinstate the separator low-level alarms",type:"Testing a protective system",who:"Instrument technician",proc:"[Alarm test procedure]",hazIds:[H],conseq:"M",human:"H",why:"Alarm left inhibited or wrongly set after testing removes the operator's main cue",ev:{},evNotes:"",wad:"",pifsSeen:"",goal:"",plan:"",validated:false}];
-  const st = (id,lvl,text,stop,why) => ({id,taskId:T1,lvl,text,stop:stop||"",why:why||""});
+    {id:T2,ref:"SCT-02",title:"Test and reinstate the separator low-level alarms",type:"Testing a protective system",who:"Instrument technician",proc:"[Alarm test procedure]",hazIds:[H],sgIds:["sg-ex1"],conseq:"M",human:"H",why:"Alarm left inhibited or wrongly set after testing removes the operator's main cue",ev:{},evNotes:"",wad:"",pifsSeen:"",goal:"",plan:"",validated:false}];
+  const st = (id,lvl,text,stop,why,x) => Object.assign({id,taskId:T1,lvl,text,stop:stop||"",why:why||""}, x||{});
   s.steps = [
-    st("s1",0,"Monitor the separator level on the DCS during the operation","stop","Single action; failure analysed directly"),
-    st("s2",0,"Check the separator level locally every 30 minutes","more"),
-    st("s21",1,"Climb the ladder to the level gauge on top of the separator","stop","Access issue recorded as a PIF"),
-    st("s22",1,"Read the level and compare it with the low limit","stop","Analysed directly"),
-    st("s23",1,"Tell the control room if the level is low or falling","stop","Analysed directly"),
-    st("s3",0,"Stop the transfer when the level is low","more"),
-    st("s31",1,"Close the separator liquid outlet valve in the field","stop","Analysed directly"),
-    st("s32",1,"Stop the pump / close the control valve from the DCS","stop","Analysed directly"),
-    st("s4",0,"Confirm the transfer has stopped and blow-by is prevented","more"),
-    st("s41",1,"Check the separator level is steady or rising","stop","Analysed directly"),
-    st("s42",1,"Check there is no gas flow at the bullet tank vent","stop","Analysed directly"),
-    st("s5",0,"Restart after the low level is corrected","stop","Analysed directly")];
+    st("s1",0,"Monitor the separator level on the DCS during the operation","stop","Single action; failure analysed directly",{role:"Panel operator",loc:"Control room",act:"Monitoring",crit:H}),
+    st("s2",0,"Check the separator level locally every 30 minutes","more",undefined,{role:"Field operator",plan:"Do 1 then 2; if level low or falling do 3 at once"}),
+    st("s21",1,"Climb the ladder to the level gauge on top of the separator","stop","Access issue recorded as a PIF",{role:"Field operator",loc:"Separator top",act:"Action"}),
+    st("s22",1,"Read the level and compare it with the low limit","stop","Analysed directly",{role:"Field operator",loc:"Separator top",act:"Checking",crit:H}),
+    st("s23",1,"Tell the control room if the level is low or falling","stop","Analysed directly",{role:"Field operator",loc:"Radio",act:"Communication",crit:H}),
+    st("s3",0,"Stop the transfer when the level is low","more",undefined,{plan:"Do 1 and 2 together; whoever sees the low level first acts"}),
+    st("s31",1,"Close the separator liquid outlet valve in the field","stop","Analysed directly",{role:"Field operator",loc:"Separator outlet",act:"Action",crit:H,warning:"WARNING: Closing the wrong valve lets the transfer continue and gas blow by into the bullet tank."}),
+    st("s32",1,"Stop the pump / close the control valve from the DCS","stop","Analysed directly",{role:"Panel operator",loc:"Control room",act:"Action",crit:H}),
+    st("s4",0,"Confirm the transfer has stopped and blow-by is prevented","more",undefined,{plan:"Do 1 and 2 in any order"}),
+    st("s41",1,"Check the separator level is steady or rising","stop","Analysed directly",{role:"Panel operator",loc:"Control room",act:"Checking"}),
+    st("s42",1,"Check there is no gas flow at the bullet tank vent","stop","Analysed directly",{role:"Field operator",loc:"Bullet tank",act:"Checking"}),
+    st("s5",0,"Restart after the low level is corrected","stop","Analysed directly",{role:"Panel operator",loc:"Control room",act:"Diagnosis / planning",crit:H,hold:"Do not restart until the separator level is back in the normal band and the supervisor agrees."})];
   const F = (id,stepId,gw,desc,ftype,cons,safe,pifs,meas) => ({id,taskId:T1,stepId,gw,desc,credible:"yes",mah:"yes",dropWhy:"",ftype,cons,safe,pifs,meas});
   const M = (text,hier,alarp,reason,owner,pm) => ({id:uid("m"),text,hier,pm:pm||"Prevent",alarp,reason:reason||"",owner:owner||"",due:"",status:"Open"});
   s.fails = [
@@ -978,9 +1060,428 @@ function example(){
     F("f6","s5",["A11"],"Restart before the level is back in the normal band","Mistake","Immediate repeat of low level and blow-by","None",["Time or production pressure","Procedure hard to follow"],[M("Restart permissive: outlet valve / pump cannot be opened below the normal level",4,"Adopt","","Instrument engineering")]),
     {id:"f7",taskId:T1,stepId:"s42",gw:["C1"],desc:"Vent gas check not done",credible:"yes",mah:"no",dropWhy:"Confirmation step only; the level check is the barrier",ftype:"",cons:"",safe:"",pifs:[],meas:[]}
   ];
+  s.fails.find(f=>f.id==="f1").eng = "no";
+  s.fails.find(f=>f.id==="f6").eng = "no";
+  s.fails.find(f=>f.id==="f1").pifd = {"Doing several tasks at once":{d:"Panel operator also covers the hot oil unit during transfers",sign:"-",r:"2"},"Staffing levels":{d:"One panel operator per shift; no relief during breaks",sign:"-",r:"3"}};
   s.review.qc = {0:true,2:true};
   return s;
 }
+
+/* ==================================================================
+   SKILL v2 ADDITIONS
+   MAHRA context and pre-check · safeguards (bow-tie barriers) linked
+   to tasks · stricter HTA (verb-first, width, depth, plans, roles,
+   activity types, critical steps, CTA) · specific +/- PIFs rated 1-9 ·
+   task-wide PIFs, fatigue and workload · single-point human failures ·
+   ALARP statements · HRA Health Check (/100) · MAHRA feedback ·
+   procedure builder (IOPS) · GATEWAY audit tool · TABIE incidents
+   ================================================================== */
+const ACTS = ["Action","Checking","Information retrieval","Information entry","Communication","Selection","Monitoring","Diagnosis / planning"];
+const ACT_GW = {"Action":["Action"],"Checking":["Checking"],"Information retrieval":["Retrieval (finding information)"],"Information entry":["Information entry"],"Communication":["Communication"],"Selection":["Selection"],"Monitoring":["Monitoring"],"Diagnosis / planning":["Diagnosis","Planning"]};
+const COG_ACTS = ["Monitoring","Diagnosis / planning","Checking","Information retrieval"];
+const SG_KINDS = ["Engineered","Human-reliant","Mixed"];
+const SG_CREDIT = [["","—"],["None","None credited"],["≤10×","Up to 10× (one band)"],[">10×","More than 10×"],["Unclear","Unclear"]];
+const BANDS = [["","— choose —"],["BA","Broadly acceptable"],["TIF","Tolerable if ALARP"],["INT","Intolerable or upper tolerable"],["NONE","No risk assessment (MAHRA) exists"]];
+const BAND_PURPOSE = {
+  BA:"Focus on optimising PIFs and recognised good practice.",
+  TIF:"Look for improvements up the hierarchy of control and in the PIFs. The site then makes an ALARP case in proportion to the risk.",
+  INT:"Talk to the site before you start. Focus on engineering solutions. Improving procedures and training alone is not normally acceptable here.",
+  NONE:"First state why the task was chosen and describe the MAHs. Systems with no engineered safeguard against an MAH may need to be treated as intolerable."};
+const CREDIT_STUDY = [["","— choose —"],["none","No credit taken for people"],["one","Up to one band / one order of magnitude"],["more","More than one band / order of magnitude"],["unclear","Not clear how credit is split"]];
+const CADET = [
+  ["Alert / signal detection","Could the signal be missed: distraction, low alertness, low-priority alarm, alarm flood?"],
+  ["Observation","Could they collect too little or the wrong data, assume, or not cross-check a spurious reading?"],
+  ["Identify the state","Information overload or delay?"],
+  ["Interpretation","Could they miss other causes or fix on the wrong one?"],
+  ["Goal selection","Could they ignore side effects or other goals and fix on the main event?"],
+  ["Planning","Could they choose the wrong task by a shortcut or a habitual response to a familiar-looking state?"],
+  ["Procedure","Could steps be left out or reversed, especially isolated steps?"],
+  ["Execution","Reversal of direction or sign; habit taking over?"],
+  ["Feedback","Could a change of state be ignored or misread?"]];
+const CTA_Q = [["cue","What tells them to start this step?"],["look","What do they look at or listen for?"],["decide","What decision or judgement do they make?"],["alts","What alternatives do they consider?"],["standard","What standard tells them it is right?"],["feedback","What feedback shows it worked?"],["done","What tells them it is finished?"],["novice","What would a new person get wrong here?"]];
+const HC = [
+  ["Preparation","Existing risk assessments reviewed; procedures, P&IDs, checklists, job aids and incident reports collected; photos or video of key equipment."],
+  ["HTA quality","One step per box, each starting with a verb; functional groups with a logical flow; under about 9 across and 3 levels deep."],
+  ["Work as imagined vs work as done","The gaps between the procedure and real practice are identified."],
+  ["Right people in the workshop","At least one experienced task performer and one process-safety expert."],
+  ["On-site walk-through","A walk-through or talk-through was done where the task happens."],
+  ["Critical steps identified","Steps that link to a major accident hazard are flagged in the HTA."],
+  ["Failure modes separate","Each failure mode analysed separately, with several per step where they apply."],
+  ["Specific PIFs","PIFs are specific, marked positive or negative, with task-wide PIFs described separately."],
+  ["Clear narrative","Each failure has a consequence, recovery, controls, PIFs and recommendation."],
+  ["Recommendation quality","They fit the failure type, close control gaps and negative PIFs, follow the hierarchy of control and go beyond training and procedures."]];
+const HC_BAND = t => t<=25?"Start of the journey":t<=50?"Major improvements needed":t<=75?"Good foundations to build on":"Good basis for optimisation";
+const FAT = [["work","Time at work","1 = 12 h+ shifts, few breaks · 9 = 8 h or less, regular breaks"],["sleep","Amount of sleep","1 = under 5 h, no chance to recover · 9 = 8 h+, frequent rest days"],["rot","Shift rotation","1 = frequent changes, early starts, 12 h+ · 9 = same shift, 8 h or less"]];
+const PIF_Q = {
+  Slip:["Are similar controls, valves or containers next to each other or look alike?","Is there clear feedback that the action worked?","Are there distractions or interruptions at this point?"],
+  Lapse:["Is there a checklist or place-keeping aid?","Is the task often interrupted or split across a shift change?","Is it a rare or isolated step that is easy to forget?"],
+  Mistake:["Is the information needed for the decision available, clear and trusted?","Is there time to consult and confirm?","Has the person been trained and drilled on this situation?"],
+  Violation:["Is the correct way also the easiest and quickest way?","Is there production or time pressure to cut corners?","Do supervisors know about and accept the shortcut?"]};
+const VERBS = new Set(("open close check confirm restart resume inhibit tell inform monitor record read start stop isolate drain vent purge test inspect report select connect disconnect fit remove install verify ensure obtain request set adjust raise lower increase decrease reduce wait observe walk go return lock unlock tag prepare complete sign issue review compare calculate enter type press push pull turn rotate reset bypass override restore reinstate notify call radio communicate hand handover agree brief climb descend measure sample take collect deliver transfer pump fill empty load unload charge add mix heat cool shut route align line position move lift secure clean flush wash dry apply wear don hold place put make carry identify locate find respond acknowledge diagnose decide plan choose assess evaluate analyse analyze investigate escalate evacuate muster alert sound activate deactivate enable disable switch energise de-energise earth prove calibrate log document update do perform carry run operate use get give send receive pass keep maintain watch look listen note count weigh label mark attach detach clamp tighten loosen bleed blow depressurise pressurise warm boil start-up shutdown commission decommission replace repair change cancel close-out authorise approve permit plan establish discuss inform tell write print sweep inject dose block unblock clear divert slow speed allow prevent avoid protect guard set-up test-run")
+  .split(/\s+/));
+function startsWithVerb(t){ const w = String(t||"").trim().split(/[\s,.;:(]+/)[0].toLowerCase(); if(!w) return false; return VERBS.has(w) || /(ise|ize|ate|ify)$/.test(w); }
+
+/* ---------- generic object references for the new fields ---------- */
+function oref(ref, create){
+  const p = String(ref).split(":"), k = p[0];
+  const sub = (o, key, def) => { if(!o) return null; if(o[key]==null && create) o[key] = def; return o[key]; };
+  const byId = (arr, id) => (arr||[]).find(x=>x.id===id);
+  switch(k){
+    case "meta": return S.meta;
+    case "mahra": return sub(S, "mahra", {});
+    case "review": return S.review;
+    case "haz": return byId(S.hazards, p[1]);
+    case "sg": return byId(sub(byId(S.hazards,p[1]),"sg",[]), p[2]);
+    case "task": return byId(S.tasks, p[1]);
+    case "twp": return byId(sub(byId(S.tasks,p[1]),"twp",[]), p[2]);
+    case "fat": return sub(byId(S.tasks,p[1]), "fatigue", {});
+    case "wl": return sub(byId(S.tasks,p[1]), "wl", {});
+    case "step": return byId(S.steps, p[1]);
+    case "cta": return sub(byId(S.steps,p[1]), "cta", {});
+    case "fail": return byId(S.fails, p[1]);
+    case "pd": { const f = byId(S.fails,p[1]); const pd = sub(f,"pifd",{}); const n = decodeURIComponent(p.slice(2).join(":")); if(pd && pd[n]==null && create) pd[n] = {}; return pd ? pd[n] : null; }
+    case "meas": return byId((byId(S.fails,p[1])||{}).meas, p[2]);
+    case "hc": { const hc = sub(S,"hc",{}); if(hc && hc[p[1]]==null && create) hc[p[1]] = {}; return hc ? hc[p[1]] : null; }
+    case "inc": return byId(sub(S,"incidents",[]), p[1]);
+    case "iev": return byId(sub(byId(sub(S,"incidents",[]),p[1]),"events",[]), p[2]);
+  }
+  return null;
+}
+const oI = (ref,f,val,ph,type,extra) => `<input type="${type||"text"}" data-o="${esc(ref)}" data-f="${f}" value="${esc(val==null?"":val)}" placeholder="${esc(ph||"")}" ${extra||""}>`;
+const oT = (ref,f,val,ph,extra) => `<textarea data-o="${esc(ref)}" data-f="${f}" placeholder="${esc(ph||"")}" ${extra||""}>${esc(val==null?"":val)}</textarea>`;
+const oS = (ref,f,val,opts,blankLabel,rr) => `<select data-o="${esc(ref)}" data-f="${f}" ${rr?"data-orr":""}>${blankLabel!=null?`<option value="">${esc(blankLabel)}</option>`:""}${opts.map(o=>{ const [v,l] = Array.isArray(o)?o:[o,o]; return `<option value="${esc(v)}"${String(val==null?"":val)===String(v)?" selected":""}>${esc(l)}</option>`; }).join("")}</select>`;
+const oB = (ref,f,val,opts) => `<span class="inl-dec">${opts.map(o=>{ const [v,l] = Array.isArray(o)?o:[o,o]; return `<button data-o="${esc(ref)}" data-f="${f}" data-v="${esc(v)}" class="${String(val)===String(v)?"on":""}">${esc(l)}</button>`; }).join("")}</span>`;
+const oC = (ref,f,val,label) => `<label class="checks"><input type="checkbox" data-o="${esc(ref)}" data-f="${f}" ${val?"checked":""}> ${label}</label>`;
+const R19 = [1,2,3,4,5,6,7,8,9].map(n=>[n,String(n)]);
+
+/* ---------- safeguards / bow-tie barriers ---------- */
+function allSg(){ const out = []; S.hazards.forEach((h,hi)=>(h.sg||[]).forEach((g,gi)=>out.push({h, g, code:(hi+1)+"."+(gi+1)}))); return out; }
+const sgCode = id => { const x = allSg().find(x=>x.g.id===id); return x ? x.code : ""; };
+const humanSg = g => g.kind==="Human-reliant" || g.kind==="Mixed";
+function sgList(h, hi){
+  const sg = h.sg||[];
+  return `<div class="sgbox"><div class="row" style="justify-content:space-between"><b>Safeguards credited for this MAH</b> <span class="hint">From the bow tie, LOPA or HAZOP. Number n.1, n.2 so tasks and failures can refer to them.</span></div>
+    ${sg.length?`<div class="wrap"><table class="tbl sgt"><thead><tr><th style="width:3.5rem">Code</th><th>Safeguard / barrier</th><th style="width:9rem">Side</th><th style="width:9rem">Type</th><th style="width:10rem">Credit to people</th><th style="width:7rem">Degraded?</th><th class="no-print" style="width:2.5rem"></th></tr></thead><tbody>${sg.map((g,gi)=>`<tr>
+      <td><b>${hi+1}.${gi+1}</b></td><td>${oI("sg:"+h.id+":"+g.id,"text",g.text,"Low-level alarm with operator response")}</td>
+      <td>${oS("sg:"+h.id+":"+g.id,"side",g.side,["Prevent","Mitigate"],"—",1)}</td>
+      <td>${oS("sg:"+h.id+":"+g.id,"kind",g.kind,SG_KINDS,"—",1)}</td>
+      <td>${humanSg(g)?oS("sg:"+h.id+":"+g.id,"credit",g.credit,SG_CREDIT.slice(1),"—",1):'<span class="hint">n/a</span>'}</td>
+      <td>${oC("sg:"+h.id+":"+g.id,"degraded",g.degraded,"Yes")}</td>
+      <td class="no-print"><button class="btn sm del" data-rm="sg:${h.id}:${g.id}" title="Remove">✕</button></td></tr>`).join("")}</tbody></table></div>`:""}
+    <button class="btn sm no-print" data-add="sg:${h.id}">+ Add safeguard</button></div>`;
+}
+function mahraCard(){
+  const M = S.mahra||{};
+  return `<div class="card"><h3>Risk assessment context (MAHRA) <small>— Stage 0: fill in before the workshop</small></h3><div class="grid g2">
+    ${field("Why is this study being done?", oT("mahra","why",M.why,"Which MAHs, which risk assessment, any incident or change behind it"))}
+    <div>${field("Assessed risk band", oS("mahra","band",M.band,BANDS.slice(1),"— choose —",1))}
+      ${M.band?`<p class="hint" style="margin:.3rem 0 .6rem"><b>Purpose of this SCTA:</b> ${esc(BAND_PURPOSE[M.band])}</p>`:""}
+      ${field("Credit taken for human performance in the MAHRA", oS("mahra","credit",M.credit,CREDIT_STUDY.slice(1),"— choose —",1))}</div></div></div>`;
+}
+function precheck(){
+  const out = [], M = S.mahra||{};
+  if(M.band==="INT") out.push(["bad","Risk band is intolerable or upper tolerable. Agree the approach with the site first; engineering solutions are needed, not only procedures and training."]);
+  if(M.band==="NONE") out.push(["warn","No MAHRA: write down why each task was chosen and describe the MAHs here in Step 1."]);
+  if(M.credit==="more") out.push(["bad","More than one band (or order of magnitude) of risk reduction is credited to people. A qualitative SCTA alone may not justify that: consider engineering controls first, or a quantified HRA."]);
+  if(M.credit==="unclear") out.push(["warn","The split between engineering and human credit is unclear. Ask the owner of the risk assessment before the workshop."]);
+  S.hazards.forEach((h,hi)=>{
+    const sg = h.sg||[], tag = `${h.ref||"MAH"} (${hi+1}.x)`;
+    if(!sg.length){ out.push(["warn",`${tag}: no safeguards listed yet. Add the barriers the site takes credit for (bow tie, LOPA, HAZOP).`]); return; }
+    if(!sg.some(g=>g.side==="Prevent" && g.kind==="Engineered")) out.push(["bad",`${tag}: no engineered prevention safeguard is listed, so a single human error could lead to this MAH. Treat it as a serious finding and look for engineering options.`]);
+    sg.forEach((g,gi)=>{ const c = `${hi+1}.${gi+1}`;
+      if(humanSg(g) && g.credit===">10×") out.push(["bad",`${c} “${g.text}”: more than 10× credited to a human action. Operator response to an alarm is rarely worth more than 10×, and only with clear detection, diagnosis, time, procedure and training.`]);
+      if(humanSg(g) && g.credit==="Unclear") out.push(["warn",`${c} “${g.text}”: credit for the human action is unclear. Find out what the LOPA or bow tie assumes.`]);
+      if(/train|competen|awareness/i.test(g.text||"")) out.push(["warn",`${c} “${g.text}”: training and competence are degradation controls, not barriers. Do not count them as a barrier.`]);
+      if(g.degraded) out.push(["bad",`${c} “${g.text}” was found degraded or unlikely to work as assumed. Fix it, or reduce its credit in the MAHRA.`]);
+    });
+  });
+  return out;
+}
+function precheckCard(){
+  const p = precheck();
+  return `<div class="card"><h3>Pre-check of the human assumptions in the risk assessment <small>— found automatically</small></h3>
+    ${p.length?`<ul class="flags">${p.map(([c,m])=>`<li class="${c}">${esc(m)}</li>`).join("")}</ul>`:`<div class="notice good" style="margin:0">No problems found in the safeguards and credits entered so far.</div>`}</div>`;
+}
+function sgTags(t){
+  const list = allSg().filter(x=>!(t.hazIds||[]).length || (t.hazIds||[]).includes(x.h.id));
+  if(!list.length) return "";
+  return `<div class="tagset" style="margin-top:.3rem" title="Barriers this task delivers, maintains or tests">${list.map(x=>`<button class="tg sm ${(t.sgIds||[]).includes(x.g.id)?"on":""}" data-tagsg="${x.g.id}" data-id="${t.id}" title="${esc(x.g.text)}">${x.code}${humanSg(x.g)?" 👤":""}</button>`).join("")}</div>`;
+}
+function bowtieCard(){
+  const sg = allSg(); if(!sg.length) return `<div class="notice">Add safeguards to each MAH in Step 1 to link the bow-tie barriers to tasks here. ${loop(1,"Step 1")}</div>`;
+  const tasksFor = id => S.tasks.filter(t=>(t.sgIds||[]).includes(id));
+  const unlinkedTasks = S.tasks.filter(t=>!(t.sgIds||[]).length);
+  return `<div class="card"><h3>Bow-tie barriers ↔ safety critical tasks <small>— every human-reliant barrier needs a task behind it</small></h3>
+    <div class="wrap"><table class="tbl"><thead><tr><th style="width:3.5rem">Code</th><th>Barrier</th><th style="width:8rem">Type</th><th>Tasks that deliver, maintain or test it</th><th class="no-print" style="width:9rem"></th></tr></thead><tbody>${sg.map(x=>{ const ts = tasksFor(x.g.id);
+      const need = humanSg(x.g);
+      return `<tr class="${!ts.length&&need?"rowbad":""}"><td><b>${x.code}</b></td><td>${esc(x.g.text||"(unnamed)")}<div class="hint">${esc(x.h.ref)} · ${esc(x.g.side||"")}</div></td><td>${esc(x.g.kind||"—")}</td>
+      <td>${ts.length?ts.map(t=>`<span class="pill p3">${esc(t.ref)}</span> ${esc(t.title)}`).join("<br>"):need?`<b style="color:var(--red)">No SCT covers this human-reliant barrier.</b>`:`<span class="hint">Engineered: add the proof test or maintenance task if it is safety critical.</span>`}</td>
+      <td class="no-print">${!ts.length?`<button class="btn sm" data-mktask="${x.h.id}:${x.g.id}">+ Create task</button>`:""}</td></tr>`; }).join("")}</tbody></table></div>
+    ${unlinkedTasks.length?`<p class="hint" style="margin:.5rem 0 0">Not linked to any barrier yet: ${unlinkedTasks.map(t=>esc(t.ref)).join(", ")}. Tick the barrier codes under each task’s linked MAH.</p>`:""}</div>`;
+}
+
+/* ---------- Step 3: task-wide PIFs, fatigue, workload ---------- */
+function twpCard(t){
+  const tw = t.twp||[];
+  return `<div class="card"><h3>Task-wide PIFs <small>— described once here, not repeated at every step</small></h3>
+    <p class="hint">Be specific (“Night work: lighting at the gauge is poor”, not “lighting”). Mark each + (helps, protect it) or − (hurts, needs an action). Rate 1 (worst) to 9 (best) if you want consistency.</p>
+    ${tw.length?`<div class="wrap"><table class="tbl"><thead><tr><th>Specific PIF</th><th style="width:7rem">Helps / hurts</th><th style="width:5rem">1–9</th><th>Evidence</th><th class="no-print" style="width:2.5rem"></th></tr></thead><tbody>${tw.map(p=>`<tr>
+      <td>${oI("twp:"+t.id+":"+p.id,"text",p.text,"e.g. Time pressure: transfers are scheduled at shift end")}</td>
+      <td>${oB("twp:"+t.id+":"+p.id,"sign",p.sign,[["+","+"],["-","−"]])}</td>
+      <td>${oS("twp:"+t.id+":"+p.id,"rating",p.rating,R19,"–")}</td>
+      <td>${oI("twp:"+t.id+":"+p.id,"ev",p.ev,"Interview / walk-through / document")}</td>
+      <td class="no-print"><button class="btn sm del" data-rm="twp:${t.id}:${p.id}">✕</button></td></tr>`).join("")}</tbody></table></div>`:""}
+    <button class="btn sm no-print" data-add="twp:${t.id}">+ Add task-wide PIF</button></div>`;
+}
+function fatigueScore(t){ const f = t.fatigue||{}; const v = FAT.map(x=>+f[x[0]]).filter(Boolean); return v.length===3 ? Math.round(v.reduce((a,b)=>a+b,0)/3*10)/10 : null; }
+function fatigueCard(t){
+  const f = t.fatigue||{}, w = t.wl||{}, sc = fatigueScore(t);
+  return `<div class="grid g2"><div class="card"><h3>Fatigue check</h3>
+    ${FAT.map(([k,l,h])=>`<div class="row" style="margin-bottom:.4rem"><span style="min-width:9rem"><b>${l}</b></span>${oS("fat:"+t.id,k,f[k],R19,"–",1)}<span class="hint">${h}</span></div>`).join("")}
+    ${sc!=null?`<div class="notice ${sc<4?"bad":sc<6?"warn":"good"}" style="margin:.4rem 0 0">Fatigue rating ${sc} out of 9${sc<4?": fatigue is a likely contributor. Raise an action on shift pattern, breaks or staffing.":sc<6?": average. Check night work and long shifts.":": good."}</div>`:""}</div>
+  <div class="card"><h3>Workload check</h3>
+    <div class="row" style="margin-bottom:.4rem"><span style="min-width:13rem"><b>Overload possible?</b><small class="hint" style="display:block">Alarm floods, competing tasks, bad weather, unfamiliar situation</small></span>${oB("wl:"+t.id,"over",w.over,[["yes","Yes"],["no","No"]])}</div>
+    <div class="row" style="margin-bottom:.4rem"><span style="min-width:13rem"><b>Underload possible?</b><small class="hint" style="display:block">Long quiet monitoring, rare signals, night watch</small></span>${oB("wl:"+t.id,"under",w.under,[["yes","Yes"],["no","No"]])}</div>
+    <div class="row"><span style="min-width:13rem"><b>Sudden switch from quiet to very busy?</b></span>${oB("wl:"+t.id,"sw",w.sw,[["yes","Yes"],["no","No"]])}</div>
+    ${w.over==="yes"||w.under==="yes"||w.sw==="yes"?`<div class="notice warn" style="margin:.5rem 0 0">${[w.over==="yes"?"Overload: look at competing demands, scope to shed or delay work, team support and decision aids.":"",w.under==="yes"?"Underload: vigilance drops. Check audible alarms, how salient the signal is and how predictable it is.":"",w.sw==="yes"?"Quiet-to-busy switch: plan for it with clear first actions and fast help.":""].filter(Boolean).join(" ")} Add these as task-wide PIFs.</div>`:""}</div></div>`;
+}
+
+/* ---------- Step 4: stricter HTA ---------- */
+function hasKids(s){ const rows = stepsOf(s.taskId); const i = rows.indexOf(s); return i>=0 && rows[i+1] && rows[i+1].lvl>s.lvl; }
+function stepMore(s){
+  const opened = s.role||s.act||s.crit||s.loc||s.wadn||s.plan||(s.cta&&Object.values(s.cta).some(Boolean));
+  const cog = COG_ACTS.includes(s.act);
+  const haz = S.hazards.filter(h=>!cur()||!(cur().hazIds||[]).length||(cur().hazIds||[]).includes(h.id));
+  return `<div class="row" style="margin-top:.3rem;gap:.35rem">${s.crit?`<span class="pill p1">⚑ ${esc(hazRef(s.crit))}</span>`:""}${s.act?`<span class="pill p3">${esc(s.act)}</span>`:""}${s.role?`<span class="pill p4">${esc(s.role)}</span>`:""}${!startsWithVerb(s.text)&&s.text?`<span class="pill p2" title="HTA rule: each step starts with a verb">start with a verb?</span>`:""}</div>
+    <details class="more" ${opened?"":""}><summary>Step details${hasKids(s)&&!s.plan?' <b style="color:var(--red)">· plan missing</b>':""}</summary><div class="grid g4" style="margin-top:.4rem">
+      ${field("Who (role)", oI("step:"+s.id,"role",s.role,"CRO / field technician"))}
+      ${field("Where", oI("step:"+s.id,"loc",s.loc,"DCS / local / radio"))}
+      ${field("Activity type", oS("step:"+s.id,"act",s.act,ACTS,"—",1))}
+      ${field("Critical step (⚑ MAH)", oS("step:"+s.id,"crit",s.crit,haz.map(h=>[h.id,h.ref+" "+h.title]),"Not critical",1))}
+      ${hasKids(s)?field("Plan for the sub-steps", oI("step:"+s.id,"plan",s.plan,"Do 1–3 in order; if PT-101 > 4 barg do 4, else do 5"),"span2"):""}
+      ${field("Work as imagined vs work as done", oI("step:"+s.id,"wadn",s.wadn,"How it is really done, if different"),"span2")}
+    </div>
+    ${cog?`<details class="more" ${s.cta&&Object.values(s.cta).some(Boolean)?"open":""}><summary>Cognitive task capture (CTA) — ${esc(s.act)} step</summary>
+      <p class="hint">Experts leave out much of what a novice needs. Ask two or three experienced people separately and merge the answers.</p>
+      <div class="grid g2">${CTA_Q.map(([k,q])=>field(q, oI("cta:"+s.id,k,(s.cta||{})[k],""))).join("")}</div></details>`:""}</details>`;
+}
+function htaIssues(t){
+  const rows = stepsOf(t.id), out = [];
+  if(!rows.length) return out;
+  const nv = rows.filter(s=>s.text && !startsWithVerb(s.text));
+  if(nv.length) out.push(`${nv.length} step(s) may not start with a verb (${nv.slice(0,3).map(s=>"“"+s.text.split(" ").slice(0,3).join(" ")+"…”").join(", ")}). Write each step as an instruction: “Open…”, “Confirm…”, “Tell…”.`);
+  const top = rows.filter(s=>s.lvl===0).length; if(top>9) out.push(`${top} main steps: more than about 9 across. Group them into functional sub-tasks.`);
+  rows.forEach((s,i)=>{ if(s.lvl<2){ let n=0; for(let j=i+1;j<rows.length && rows[j].lvl>s.lvl;j++) if(rows[j].lvl===s.lvl+1) n++; if(n>9) out.push(`Step “${s.text}” has ${n} sub-steps: more than about 9. Regroup them.`); } });
+  if(!t.plan) out.push("No Plan 0: say in what order and under what conditions the main steps are done.");
+  const np = rows.filter(s=>hasKids(s)&&!s.plan); if(np.length) out.push(`${np.length} step(s) with sub-steps have no plan. Plans carry the cues that trigger each activity.`);
+  if(!rows.some(s=>s.crit)) out.push("No critical steps flagged. Mark the steps that link to an MAH (⚑) in Step details.");
+  const na = rows.filter(s=>!hasKids(s)&&!s.act); if(na.length) out.push(`${na.length} bottom-level step(s) have no activity type. The type sets the failure modes used in Step 5.`);
+  const nr = rows.filter(s=>!s.role); if(nr.length===rows.length) out.push("No roles recorded. Say who does each step (CRO, field technician…).");
+  return out;
+}
+function htaCheckCard(t){
+  const iss = htaIssues(t);
+  return `<div class="card"><h3>HTA rules check <small>— verb first · one step per box · under ~9 across · under 3 levels · plans · critical steps</small></h3>
+    ${iss.length?`<ul class="flags">${iss.map(m=>`<li class="warn">${esc(m)}</li>`).join("")}</ul>`:`<div class="notice good" style="margin:0">The HTA follows the rules.</div>`}</div>`;
+}
+
+/* ---------- Step 5 helpers ---------- */
+function failExtras(f){
+  const s = S.steps.find(x=>x.id===f.stepId)||{};
+  const sug = ACT_GW[s.act]||[];
+  return {sug, cog:COG_ACTS.includes(s.act), act:s.act};
+}
+function pifDetail(f){
+  const sel = f.pifs||[]; if(!sel.length) return "";
+  const pd = f.pifd||{};
+  return `<div class="pifd"><div class="hint" style="margin:.4rem 0">Describe each PIF specifically for this step, mark it + or −, and rate it 1 (worst) to 9 (best) if you want.</div>
+    ${sel.map(p=>{ const d = pd[p]||{}, ref = "pd:"+f.id+":"+encodeURIComponent(p);
+      return `<div class="pifrow"><span class="pifn">${esc(p)}</span>${oI(ref,"d",d.d,"Specific: what about it, here?",null,!d.d?'class="needs"':"")}${oB(ref,"sign",d.sign,[["+","+"],["-","−"]])}${oS(ref,"r",d.r,R19,"1–9")}</div>`; }).join("")}</div>`;
+}
+const spfOf = f => f.credible!=="no" && f.mah!=="no" && f.eng==="no";
+
+/* ---------- Step 7: Health Check and MAHRA feedback ---------- */
+function hcSuggest(){
+  const T = S.tasks, an = T.filter(t=>stepsOf(t.id).length), share = (a,b) => b ? a/b : 0, sc = x => Math.max(1, Math.min(10, Math.round(x)));
+  const kept = keptFails(), meas = actions();
+  const pifSel = S.fails.flatMap(f=>(f.pifs||[]).map(p=>((f.pifd||{})[p]||{})));
+  const s = {};
+  s[1] = sc(2 + 4*share(T.filter(t=>t.ev&&t.ev.docs).length,T.length) + (S.hazards.some(h=>(h.sg||[]).length)?2:0) + ((S.mahra||{}).band?2:0));
+  s[2] = an.length ? sc(10 - an.reduce((a,t)=>a+htaIssues(t).length,0)/an.length*1.5) : 1;
+  s[3] = sc(1 + 9*share(T.filter(t=>(t.wad||"").trim()||stepsOf(t.id).some(x=>x.wadn)).length,T.length));
+  const team = S.meta.team||""; s[4] = /operator|technician|perform|does the task/i.test(team) && /process safety|engineer/i.test(team) ? 8 : /operator|technician|engineer/i.test(team) ? 5 : 2;
+  s[5] = sc(1 + 9*share(T.filter(t=>t.ev&&t.ev.obs).length,T.length));
+  s[6] = sc(1 + 9*share(an.filter(t=>stepsOf(t.id).some(x=>x.crit)).length,an.length));
+  const failSteps = new Set(S.fails.map(f=>f.stepId)); s[7] = S.fails.length ? sc(4 + 4*share(S.fails.filter(f=>(f.gw||[]).length).length,S.fails.length) + (S.fails.length>failSteps.size?2:0)) : 1;
+  s[8] = pifSel.length ? sc(1 + 7*share(pifSel.filter(d=>d.d&&d.sign).length,pifSel.length) + (T.some(t=>(t.twp||[]).length)?2:0)) : 1;
+  s[9] = kept.length ? sc(1 + 9*share(kept.filter(f=>f.cons&&f.safe&&(f.meas||[]).length).length,kept.length)) : 1;
+  s[10] = meas.length ? sc(2 + 6*share(meas.filter(x=>+x.m.hier<=4).length,meas.length) + (kept.filter(spfOf).every(f=>(f.meas||[]).some(m=>+m.hier<=4&&m.alarp!=="Reject"))?2:0)) : 1;
+  return s;
+}
+function hcCard(){
+  const hc = S.hc||{}, sug = hcSuggest();
+  const total = HC.reduce((a,_,i)=>a+(+((hc[i+1]||{}).s)||0),0), done = HC.filter((_,i)=>+((hc[i+1]||{}).s)).length;
+  return `<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">HRA Health Check — top 10 quality markers <small>— score each 1–10</small></h3><button class="btn sm no-print" data-hcfill="1">Fill blanks with suggested scores</button></div>
+    <div class="wrap" style="margin-top:.5rem"><table class="tbl"><thead><tr><th style="width:2rem">#</th><th>Marker</th><th style="width:6rem">Score</th><th style="width:5rem">Suggested</th><th>Evidence</th><th>Fix (needed if under 7)</th></tr></thead><tbody>${HC.map(([n,d],i)=>{ const h = hc[i+1]||{};
+      return `<tr class="${h.s&&+h.s<7?"rowwarn":""}"><td>${i+1}</td><td><b>${esc(n)}</b><div class="hint">${esc(d)}</div></td><td>${oS("hc:"+(i+1),"s",h.s,[1,2,3,4,5,6,7,8,9,10].map(x=>[x,String(x)]),"–",1)}</td><td class="hint">${sug[i+1]}</td><td>${oI("hc:"+(i+1),"ev",h.ev,"")}</td><td>${oI("hc:"+(i+1),"fix",h.fix,+h.s&&+h.s<7?"Needed":"")}</td></tr>`; }).join("")}</tbody></table></div>
+    <div class="hcband ${total>75?"good":total>50?"ok":total>25?"warn":"bad"}"><b>${total} / 100</b> ${done<10?`<span class="hint">(${done} of 10 scored)</span>`:""} — ${esc(HC_BAND(total))}</div>
+    <p class="hint" style="margin:.4rem 0 0">The suggested scores are worked out from what is recorded in this study. Use them as a starting point; the reviewer decides.</p></div>`;
+}
+function mahraFeedbackCard(){
+  const rows = S.hazards.map((h,hi)=>{
+    const sg = h.sg||[], hum = sg.filter(humanSg), ts = S.tasks.filter(t=>(t.hazIds||[]).includes(h.id));
+    const crit = S.steps.filter(s=>s.crit===h.id).length, spf = S.fails.filter(f=>spfOf(f) && (S.steps.find(s=>s.id===f.stepId)||{}).crit===h.id).length;
+    return [h.ref, hum.map((g)=>`${hi+1}.${sg.indexOf(g)+1} ${g.text}`).join("; ")||"—", ts.map(t=>t.ref).join(", ")||"—", crit, spf, sg.filter(g=>g.degraded).map(g=>`${hi+1}.${sg.indexOf(g)+1} ${g.text}`).join("; ")||"—"];
+  });
+  return `<div class="card"><h3>Feed back to the risk assessment (MAHRA) <small>— Stage 9</small></h3>
+    <div class="wrap"><table class="tbl"><thead><tr><th>MAH</th><th>Human-reliant safeguards</th><th>SCTs</th><th>Critical steps</th><th>Single-point human failures</th><th>Safeguards found degraded</th></tr></thead><tbody>${rows.map(r=>`<tr>${r.map((c,i)=>`<td${i===4&&c>0?' style="color:var(--red);font-weight:700"':""}>${esc(c)}</td>`).join("")}</tr>`).join("")||'<tr><td colspan="6" class="hint">No hazards yet</td></tr>'}</tbody></table></div>
+    <div class="grid g3" style="margin-top:.6rem">
+      ${field("Degraded safeguards: fix or reduce their credit", oT("review","degraded",S.review.degraded,"e.g. bund drain valve found open; manual deluge unlikely to be used"))}
+      ${field("Credit for human performance: is it justified?", oT("review","credit",S.review.credit,"Show the conservative credit (≤1 band) is justified. Do not claim extra credit."))}
+      ${field("New MAHs or failure paths found", oT("review","newMah",S.review.newMah,"e.g. chance to mix incompatible chemicals"))}</div></div>`;
+}
+
+/* ---------- Procedure builder (IOPS) ---------- */
+function stepFails(s){ return keptFails(s.taskId).filter(f=>f.stepId===s.id); }
+function suggestWarn(s){ const f = stepFails(s)[0]; if(!f) return ""; return `WARNING: ${f.desc}${f.cons?" → "+f.cons.replace(/\.$/,"")+".":""}`; }
+function vProc(){
+  const bar = taskBar(); const t = cur();
+  if(!t) return head("P","out","Procedure builder","")+bar;
+  const rows = stepsOf(t.id), n = stepNums(t.id), haz = S.hazards.filter(h=>(t.hazIds||[]).includes(h.id));
+  const missingWarn = rows.filter(s=>(s.crit||stepFails(s).length) && !s.warning);
+  return head("P","out","Procedure builder","Turns the HTA, the failure analysis and the PIFs into a procedure: sections from the HTA, plans as conditional logic, a role for each step, WARNINGS before critical steps, comments with expected values, and HOLD points.")+bar+
+  `<div class="card"><div class="grid g2">
+    ${field("Purpose (from Goal 0)", inp("tasks",t.id,"goal",t.goal,""))}
+    ${field("Procedure number and revision", oI("task:"+t.id,"procNo",t.procNo,t.proc||"SOP-xxx rev 1"))}
+    ${field("Preconditions (what must be true before starting)", oT("task:"+t.id,"precond",t.precond,"Permits, isolations, people, equipment states"))}
+    ${field("PPE and hazards", oT("task:"+t.id,"ppe",t.ppe,"PPE, gas test, H2S monitor…"))}</div></div>`+
+  (rows.length ? `${missingWarn.length?`<div class="notice warn">${missingWarn.length} critical step(s) or steps with kept failures have no WARNING yet. Use <b>Suggest</b> to draft one from the failure analysis.</div>`:""}
+   <div class="card" style="padding:.3rem 0">${rows.map((s,ri)=>`<div class="hta-row l${s.lvl}"><div class="hta-num">${n[s.id]}</div><div class="grow">
+      <div><b>${esc(s.text||"(no text)")}</b> ${s.role?`<span class="pill p4">${esc(s.role)}</span>`:""} ${s.crit?`<span class="pill p1">⚑ ${esc(hazRef(s.crit))}</span>`:""}</div>
+      <div class="grid g3" style="margin-top:.35rem">
+        ${field("WARNING before this step", `<div class="row" style="gap:.3rem">${oI("step:"+s.id,"warning",s.warning,stepFails(s).length?"Consequence if done wrong":"")}${stepFails(s).length?`<button class="btn sm" data-sugwarn="${s.id}">Suggest</button>`:""}</div>`)}
+        ${field("Comment (expected value, why)", oI("step:"+s.id,"comment",s.comment,ri?"":"e.g. Healthy is about 4 barg"))}
+        ${field("HOLD point (stop if…)", oI("step:"+s.id,"hold",s.hold,ri?"":"e.g. Do not continue unless…"))}</div></div></div>`).join("")}</div>
+   <div class="row no-print"><button class="btn pri" data-procprint="1">Print / save as PDF</button><button class="btn" data-procdoc="1">Download for Word</button></div>
+   <h2 style="margin-top:1.2rem">Preview</h2><div class="card proc" id="procOut">${procHTML(t)}</div>` : `<div class="notice warn">Break the task down first. ${loop(4,"Step 4")}</div>`);
+}
+function procHTML(t){
+  const rows = stepsOf(t.id), n = stepNums(t.id), haz = S.hazards.filter(h=>(t.hazIds||[]).includes(h.id));
+  let h = `<h1 style="font-size:1.3rem;margin:0">${esc(t.title||"Procedure")}</h1><div class="hint">${esc([t.procNo||t.proc, S.meta.site, S.meta.unit].filter(Boolean).join(" · "))}</div>
+    <table class="tbl" style="margin:.6rem 0"><tbody><tr><th style="width:11rem">Purpose</th><td>${esc(t.goal||"")}</td></tr><tr><th>Major accident hazards</th><td>${haz.map(x=>esc(x.ref+" "+x.title)).join("<br>")||"—"}</td></tr><tr><th>Preconditions</th><td style="white-space:pre-wrap">${esc(t.precond||"")}</td></tr><tr><th>PPE and hazards</th><td style="white-space:pre-wrap">${esc(t.ppe||"")}</td></tr></tbody></table>
+    ${t.plan?`<p class="plan"><b>Plan 0:</b> ${esc(t.plan)}</p>`:""}
+    <div class="wrap"><table class="tbl"><thead><tr><th style="width:4rem">Step</th><th>Description</th><th style="width:8rem">Role</th><th>Comments</th><th style="width:4rem">Initial</th></tr></thead><tbody>`;
+  rows.forEach(s=>{
+    if(s.warning) h += `<tr class="pw"><td></td><td colspan="4"><b>⚠ ${esc(/^warning/i.test(s.warning)?s.warning:"WARNING: "+s.warning)}</b></td></tr>`;
+    h += `<tr${s.lvl===0?' class="psec"':""}><td>${n[s.id]}</td><td style="padding-left:${.5+s.lvl*1.1}rem">${esc(s.text)}</td><td>${esc(s.role||"")}</td><td>${esc(s.comment||"")}</td><td></td></tr>`;
+    if(s.plan && hasKids(s)) h += `<tr class="pp"><td></td><td colspan="4"><i>Plan ${n[s.id]}: ${esc(s.plan)}</i></td></tr>`;
+    if(s.hold) h += `<tr class="ph"><td></td><td colspan="4"><b>⛔ HOLD POINT: ${esc(s.hold)}</b></td></tr>`;
+  });
+  return h + `</tbody></table></div><p class="hint" style="margin-top:.6rem">Drafted from SCTA ${esc(S.meta.ref||"")} (task ${esc(t.ref)}). Validate with the people who do the task before issue.</p>`;
+}
+function procDoc(t){
+  const css = "body{font-family:Calibri,Arial,sans-serif;font-size:10.5pt}table{border-collapse:collapse;width:100%}td,th{border:1px solid #888;padding:4px;vertical-align:top;text-align:left}th{background:#e8edf5}.pw td{background:#fff3cd}.ph td{background:#fde2e2}.psec td{background:#f2f5fa;font-weight:bold}.hint{color:#555;font-size:9pt}.pill{display:none}";
+  const html = `<html><head><meta charset="utf-8"><title>${esc(t.title)}</title><style>${css}</style></head><body>${procHTML(t)}</body></html>`;
+  saveBlob(new Blob(["﻿"+html],{type:"application/msword"}), (t.procNo||t.ref||"procedure").replace(/[^\w.-]+/g,"_")+".doc");
+  toast("Procedure downloaded. Open it in Word to edit.");
+}
+
+/* ---------- GATEWAY audit tool ---------- */
+function auditRows(t){
+  const rows = stepsOf(t.id), n = stepNums(t.id);
+  return rows.filter(s=>s.lvl===0).map(s=>{
+    const i = rows.indexOf(s); const sub = [s]; for(let j=i+1;j<rows.length && rows[j].lvl>0;j++) sub.push(rows[j]);
+    const ids = new Set(sub.map(x=>x.id)), fs = keptFails(t.id).filter(f=>ids.has(f.stepId));
+    const neg = fs.flatMap(f=>(f.pifs||[]).filter(p=>((f.pifd||{})[p]||{}).sign!=="+").map(p=>{ const d = (f.pifd||{})[p]||{}; return d.d ? p+": "+d.d : p; }));
+    const ms = fs.flatMap(f=>(f.meas||[]).filter(m=>m.alarp!=="Reject"));
+    const crit = sub.filter(x=>x.crit).map(x=>hazRef(x.crit));
+    return {stage:n[s.id]+" "+s.text,
+      why:[crit.length?"Critical for "+[...new Set(crit)].join(", "):"", ...fs.map(f=>f.cons).filter(Boolean)].filter(Boolean).join("; "),
+      look:[...new Set(neg)].join("; "),
+      how:fs.map(f=>`${(f.gw||[]).join("/")} ${f.desc} (${f.ftype||"?"})`).join("; "),
+      imp:ms.map(m=>`${m.text} [L${m.hier}]`).join("; "),
+      lev:ms.filter(m=>m.lev).map(m=>m.text).join("; ")};
+  });
+}
+function vAudit(){
+  const bar = taskBar(); const t = cur();
+  if(!t) return head("G","out","GATEWAY audit tool","")+bar;
+  const ar = auditRows(t), types = [...new Set(keptFails(t.id).map(f=>f.ftype).filter(Boolean))];
+  return head("G","out","GATEWAY audit tool","Turns this exemplar SCTA into an audit card for similar tasks (other tankers, proof tests, charging operations). Use it as an interim gap check or for lower-criticality tasks. It supplements a full SCTA; it does not replace one.")+bar+
+  (ar.length?`<div class="wrap card" style="padding:0"><table class="tbl"><thead><tr><th>Task stage</th><th>Why it matters</th><th>Risk factors — what to look for</th><th>How they lead to failure</th><th>Suggested improvements</th><th>Point of leverage</th><th>Auditor: concerns found</th><th>Auditor: improvements</th></tr></thead><tbody>${ar.map(r=>`<tr><td><b>${esc(r.stage)}</b></td><td>${esc(r.why)}</td><td>${esc(r.look)}</td><td>${esc(r.how)}</td><td>${esc(r.imp)}</td><td>${r.lev?`<b>${esc(r.lev)}</b>`:""}</td><td class="blank"></td><td class="blank"></td></tr>`).join("")}</tbody></table></div>`
+    :`<div class="notice warn">Break the task down and analyse failures first. ${loop(4,"Step 4")}</div>`)+
+  (types.length?`<div class="card"><h3>PIF questions for the auditor</h3>${types.map(ty=>`<p><b>${esc(ty)}s</b></p><ul class="tips">${(PIF_Q[ty]||[]).map(q=>`<li>${esc(q)}</li>`).join("")}</ul>`).join("")}</div>`:"")+
+  `<div class="card"><h3>How to use this audit card</h3><ol class="tips"><li>Identify the hazards for the task being audited.</li><li>Confirm it is the same kind of task as this exemplar.</li><li>Understand the task with the people who do it.</li><li>Walk the whole journey on site.</li><li>Complete the audit columns and check the PIFs.</li><li>Decide measures and ALARP.</li><li>Review whether the measures work.</li></ol><p class="hint">Mark measures as a <b>point of leverage</b> in Step 6 when one change gives a big risk reduction.</p></div>`+
+  `<div class="row no-print"><button class="btn pri" data-act="print">Print / save as PDF</button><button class="btn" data-auditx="1">Download as Excel</button></div>`;
+}
+
+/* ---------- TABIE incident investigation ---------- */
+const ASAP = [["pre","1 Precursor organisational and policy conditions"],["latent","2 Latent precursor failures (human or hardware)"],["init","3 Initiating event"],["cons","4 Consequence"],["post","5 Failure to manage the post-consequence situation"]];
+let curInc = "";
+function vTabie(){
+  const inc = S.incidents||[]; if(!inc.find(x=>x.id===curInc)) curInc = inc.length ? inc[0].id : "";
+  const I = inc.find(x=>x.id===curInc);
+  const agg = {}; inc.forEach(x=>(x.events||[]).forEach(e=>{ if(e.pif) agg[e.pif] = (agg[e.pif]||0)+1; }));
+  return head("T","out","Incident investigation (TABIE)","Map what happened as a task analysis, find which failure modes occurred and which could have, and rate the PIFs at the time. Incident-linked tasks move up the priority list.")+
+  `<div class="row no-print" style="margin-bottom:.8rem">${inc.length?`<select id="pickInc" class="grow">${inc.map(x=>`<option value="${x.id}"${x.id===curInc?" selected":""}>${esc(x.ref||"INC")} · ${esc(x.title||"(untitled)")}</option>`).join("")}</select>`:""}<button class="btn pri" data-add="inc">+ New incident</button>${I?`<button class="btn sm del" data-rm="inc:${I.id}">Delete</button>`:""}</div>`+
+  (!I ? `<div class="empty"><p>No incidents yet. Add one to map its sequence and link it to the safety critical tasks.</p></div>` :
+  `<div class="card"><div class="grid g4">${field("Reference", oI("inc:"+I.id,"ref",I.ref,"INC-2026-01"))}${field("Title", oI("inc:"+I.id,"title",I.title,"Gas release during…"),"span2")}${field("Date", oI("inc:"+I.id,"date",I.date,"","date"))}</div>
+    <div style="margin-top:.5rem"><label class="l">Linked safety critical tasks (these become incident-linked and move up in priority)</label><div class="tagset">${S.tasks.map(t=>`<button class="tg ${(I.tasks||[]).includes(t.id)?"on":""}" data-inctask="${t.id}">${esc(t.ref)}</button>`).join("")||'<span class="hint">no tasks yet</span>'}</div></div></div>
+  <div class="card"><h3>Accident sequence (ASAP model)</h3><div class="grid g2">${ASAP.map(([k,l])=>field(l, oT("inc:"+I.id,k,I[k],""))).join("")}</div></div>
+  <div class="card"><h3>Event sequence as a task analysis <small>— include precursor tasks (maintenance, testing, earlier operations)</small></h3>
+    ${(I.events||[]).length?`<div class="wrap"><table class="tbl"><thead><tr><th style="width:3rem">Lvl</th><th>What was done (verb first)</th><th style="width:10rem">Activity type</th><th style="width:8rem">Failure that occurred</th><th style="width:8rem">Could also occur</th><th style="width:6rem">Non-compliance</th><th style="width:12rem">Main PIF</th><th>Conditions at the time</th><th style="width:4.5rem">PIF 1–9</th><th class="no-print"></th></tr></thead><tbody>${I.events.map(e=>{ const r = "iev:"+I.id+":"+e.id; return `<tr>
+      <td>${oS(r,"lvl",e.lvl,[["0","1"],["1","1.1"]])}</td><td>${oI(r,"text",e.text,"")}</td><td>${oS(r,"act",e.act,ACTS,"—",1)}</td>
+      <td>${oS(r,"occ",e.occ,(ACT_GW[e.act]?GUIDEWORDS.filter(g=>ACT_GW[e.act].includes(g.g)):GUIDEWORDS).flatMap(g=>g.items.map(i=>[i[0],i[0]+" "+i[1]])),"none")}</td>
+      <td>${oI(r,"could",e.could,"codes, e.g. A9 C1")}</td><td>${oC(r,"nc",e.nc,"Yes")}</td>
+      <td>${oS(r,"pif",e.pif,PIFS.flatMap(g=>g.items),"—")}</td><td>${oI(r,"cond",e.cond,"What it was like then")}</td><td>${oS(r,"r",e.r,R19,"–")}</td>
+      <td class="no-print"><button class="btn sm del" data-rm="iev:${I.id}:${e.id}">✕</button></td></tr>`; }).join("")}</tbody></table></div>`:""}
+    <button class="btn sm no-print" data-add="iev:${I.id}">+ Add event / task step</button>
+    ${(()=>{ const rs = (I.events||[]).map(e=>+e.r).filter(Boolean); if(!rs.length) return ""; const avg = rs.reduce((a,b)=>a+b,0)/rs.length, qi = (avg-1)/8;
+      return `<p style="margin:.6rem 0 0"><b>PIF profile:</b> average ${avg.toFixed(1)} of 9 · Quality Index ${qi.toFixed(2)} (1 = best, 0 = worst). Use it to compare the situation before and after interventions, not as a precise number.</p>`; })()}</div>
+  <div class="card"><div class="grid g2">${field("Interventions (fix the deficient PIFs, highest weight and lowest cost first)", oT("inc:"+I.id,"actions",I.actions,""))}${field("Was the task in the SCT register? How was it ranked, and what did the SCTA predict?", oT("inc:"+I.id,"bench",I.bench,""))}</div></div>`)+
+  (Object.keys(agg).length?`<div class="card"><h3>PIFs that recur across incidents</h3><ul class="tips">${Object.entries(agg).sort((a,b)=>b[1]-a[1]).map(([p,c])=>`<li>${esc(p)} — ${c} time${c>1?"s":""}</li>`).join("")}</ul></div>`:"");
+}
+const incLinked = t => (S.incidents||[]).some(x=>(x.tasks||[]).includes(t.id));
+
+/* ---------- events for the new fields ---------- */
+function oSet(el){
+  const o = oref(el.dataset.o, true); if(!o) return false;
+  o[el.dataset.f] = el.type==="checkbox" ? el.checked : el.value; save(); return true;
+}
+document.addEventListener("input", e=>{ const el = e.target; if(!S || !el.dataset || el.dataset.o==null || el.tagName==="SELECT" || el.type==="checkbox") return; oSet(el); });
+document.addEventListener("change", e=>{ const el = e.target; if(!S || !el.dataset) return;
+  if(el.id==="pickInc"){ curInc = el.value; render(); return; }
+  if(el.dataset.o==null) return;
+  if(el.tagName==="SELECT" || el.type==="checkbox"){ oSet(el); if(el.dataset.orr!=null || el.type==="checkbox" || /^(hc|fat|sg)/.test(el.dataset.o)) render(); }
+});
+document.addEventListener("click", e=>{
+  const b = e.target.closest("button"); if(!b || !S) return; const d = b.dataset;
+  if(d.o!=null && d.v!=null){ e.preventDefault(); const o = oref(d.o, true); if(o){ o[d.f] = o[d.f]===d.v ? "" : d.v; save(); render(); } return; }
+  if(d.add){ e.preventDefault(); const p = d.add.split(":");
+    if(p[0]==="sg"){ const h = S.hazards.find(x=>x.id===p[1]); h.sg = h.sg||[]; h.sg.push({id:uid("sg"),text:"",side:"Prevent",kind:"",credit:"",degraded:false}); }
+    if(p[0]==="twp"){ const t = S.tasks.find(x=>x.id===p[1]); t.twp = t.twp||[]; t.twp.push({id:uid("pw"),text:"",sign:"",rating:"",ev:""}); }
+    if(p[0]==="inc"){ S.incidents = S.incidents||[]; const id = uid("inc"); S.incidents.push({id,ref:"INC-"+String(S.incidents.length+1).padStart(2,"0"),title:"",date:"",tasks:[],events:[]}); curInc = id; }
+    if(p[0]==="iev"){ const I = S.incidents.find(x=>x.id===p[1]); I.events = I.events||[]; I.events.push({id:uid("ev"),lvl:"0",text:""}); }
+    save(); render(); return; }
+  if(d.rm){ e.preventDefault(); if(!confirm("Remove this item?")) return; const p = d.rm.split(":");
+    if(p[0]==="sg"){ const h = S.hazards.find(x=>x.id===p[1]); h.sg = (h.sg||[]).filter(x=>x.id!==p[2]); S.tasks.forEach(t=>t.sgIds=(t.sgIds||[]).filter(x=>x!==p[2])); }
+    if(p[0]==="twp"){ const t = S.tasks.find(x=>x.id===p[1]); t.twp = (t.twp||[]).filter(x=>x.id!==p[2]); }
+    if(p[0]==="inc"){ S.incidents = (S.incidents||[]).filter(x=>x.id!==p[1]); }
+    if(p[0]==="iev"){ const I = S.incidents.find(x=>x.id===p[1]); I.events = I.events.filter(x=>x.id!==p[2]); }
+    save(); render(); return; }
+  if(d.tagsg){ const t = S.tasks.find(x=>x.id===d.id); t.sgIds = t.sgIds||[]; const i = t.sgIds.indexOf(d.tagsg); i<0?t.sgIds.push(d.tagsg):t.sgIds.splice(i,1); save(); render(); return; }
+  if(d.mktask){ const [hid,gid] = d.mktask.split(":"); const g = (S.hazards.find(h=>h.id===hid).sg||[]).find(x=>x.id===gid);
+    S.tasks.push({id:uid("sct"),ref:"SCT-"+String(S.tasks.length+1).padStart(2,"0"),title:g.kind==="Engineered"?"Test and maintain: "+(g.text||""):"Carry out: "+(g.text||""),type:g.kind==="Engineered"?"Testing a protective system":"",who:"",proc:"",hazIds:[hid],sgIds:[gid],conseq:"",human:"",why:"Delivers or maintains barrier "+sgCode(gid)+" "+(g.text||""),ev:{},evNotes:"",wad:"",pifsSeen:"",goal:"",plan:"",validated:false});
+    save(); render(); toast("Task created. Edit its title and rate it."); return; }
+  if(d.inctask){ const I = S.incidents.find(x=>x.id===curInc); I.tasks = I.tasks||[]; const i = I.tasks.indexOf(d.inctask); i<0?I.tasks.push(d.inctask):I.tasks.splice(i,1); save(); render(); return; }
+  if(d.hcfill){ const s = hcSuggest(); S.hc = S.hc||{}; for(let i=1;i<=10;i++){ S.hc[i] = S.hc[i]||{}; if(!S.hc[i].s) S.hc[i].s = String(s[i]); } save(); render(); toast("Blank scores filled. Check each one."); return; }
+  if(d.sugwarn){ const s = S.steps.find(x=>x.id===d.sugwarn); s.warning = suggestWarn(s); save(); render(); return; }
+  if(d.procprint){ document.body.classList.add("print-proc"); window.print(); setTimeout(()=>document.body.classList.remove("print-proc"),500); return; }
+  if(d.procdoc){ procDoc(cur()); return; }
+  if(d.auditx){ const t = cur(); saveBlob(xlsx([{name:"Audit tool", widths:[30,35,40,40,40,30,30,30], rows:[["Task stage","Why it matters","Risk factors — what to look for","How they lead to failure","Suggested improvements","Point of leverage","Auditor: concerns found","Auditor: improvements"]].concat(auditRows(t).map(r=>[r.stage,r.why,r.look,r.how,r.imp,r.lev,"",""]))}]), fname()+"-"+t.ref+"-audit.xlsx"); return; }
+});
+
+function pifText(f){ return (f.pifs||[]).map(p=>{ const x = (f.pifd||{})[p]||{}; return p+(x.sign||x.d||x.r?" ("+[x.sign==="-"?"−":x.sign,x.d,x.r?x.r+"/9":""].filter(Boolean).join(" ")+")":""); }).join("; "); }
 
 /* ==================================================================
    AI ASSISTANT (Claude, by Anthropic)
@@ -1069,23 +1570,25 @@ const PIF_LIST = PIFS.flatMap(g=>g.items);
 
 const AI_STEPS = {
   1:{ title:"Find the major accident hazards", hint:"Add QRA, HAZOP worksheets, fault trees, bow ties, LOPA, safety case or COMAH report extracts. The assistant lists the major accident hazards and where each came from.",
-    schema:O({hazards:ARR(O({title:STR, src:STR, cons:STR, desc:STR})), notes:STR}),
+    schema:O({hazards:ARR(O({title:STR, src:STR, cons:STR, desc:STR, safeguards:ARR(O({text:STR, side:EN(["Prevent","Mitigate"]), kind:EN(SG_KINDS), credit:EN(["None","≤10×",">10×","Unclear"],"Risk reduction credited to the human action; None for engineered safeguards")}))})), notes:STR}),
     ask:()=>`Task: from the attached documents and notes, list the major accident hazards (MAHs) within the study scope.
 - Only major accident hazards (potential for multiple fatalities, major environmental harm or major asset loss), not occupational hazards.
 - Merge duplicates: the same top event often appears in the QRA, HAZOP, fault tree and bow tie. Name every source in "src" (document, HAZOP node / deviation, fault tree top event, bow tie number, QRA scenario).
 - "title": a short top event, for example "Loss of containment of gas from separator V-101".
 - "cons": worst credible outcome (fire, explosion, toxic release, escalation, environmental release).
 - "desc": plant area and how it happens, including any human actions that could start it, fail to stop it, or limit it.
+- "safeguards": the barriers the documents credit for this MAH (bow tie barriers, LOPA independent protection layers, HAZOP safeguards). Say if each one prevents or mitigates, whether it is engineered, human-reliant (an operator must act) or mixed, and how much risk reduction is credited to the human action. Do not list training or competence as a barrier.
 - Leave out hazards already in the study.
-- "notes": anything the team should check, such as hazards that look out of date or documents that conflict.` },
+- "notes": anything the team should check, such as hazards that look out of date, documents that conflict, more than 10× credit for an operator action, or an MAH with no engineered prevention.` },
   2:{ title:"Find the safety critical tasks", hint:"Add a task or procedure list, SOPs, HAZOP / LOPA / fault tree / bow tie with human actions. The assistant proposes tasks, links them to the MAHs and rates them.",
-    schema:O({tasks:ARR(O({title:STR, type:EN(TASK_TYPES), who:STR, proc:STR, mah_refs:ARR(STR), conseq:EN(["H","M","L"]), human:EN(["H","M","L"]), why:STR})), missed:ARR(STR), notes:STR}),
+    schema:O({tasks:ARR(O({title:STR, type:EN(TASK_TYPES), who:STR, proc:STR, mah_refs:ARR(STR), sg_codes:ARR(STR), conseq:EN(["H","M","L"]), human:EN(["H","M","L"]), why:STR})), missed:ARR(STR), notes:STR}),
     ask:()=>`Task: identify the safety critical tasks (SCTs) for the hazards in the study.
 A task is safety critical if human failure in it could start a major accident, fail to prevent or detect one, fail to control or mitigate one, or if it is part of the emergency response.
 - Look for: human causes in HAZOP, human basic events in fault trees, human actions credited in LOPA / SIL, human threats and barrier tasks on bow ties, and procedures for MAH equipment.
 - Include maintenance and isolation, testing of protective systems (trips, alarms, relief valves), start-up and shutdown, transfers, sampling and draining, checks, shift handover, diagnosis, permits and emergency response.
 - "title": verb first, for example "Isolate and drain pump P-101 for maintenance".
 - "mah_refs": the study's MAH references the task relates to (use the refs listed in the study).
+- "sg_codes": the safeguard codes from the study (for example "1.2") that this task delivers, maintains or tests. Every human-reliant safeguard should have at least one task behind it.
 - "conseq": H = failure directly causes a major accident; M = escalates only if other barriers also fail; L = should not lead to a major accident.
 - "human": H = lots of hands-on interaction with safety critical equipment; M = mix of people and automation; L = mostly automatic.
 - "why": the reason it was chosen, citing the source (for example "HAZOP node 3, cause: operator fails to close XV-102").
@@ -1103,7 +1606,7 @@ A task is safety critical if human failure in it could start a major accident, f
 - "questions": follow-up questions for interviews or the walk-through to close the gaps.
 Do not invent observations. If the material does not cover something, say so.` },
   4:{ title:"Draft the task breakdown (HTA)", hint:"Add the SOP and interview or walk-through notes. The assistant drafts Goal 0, Plan 0 and the numbered steps, using the Step 3 notes too.",
-    schema:O({goal:STR, plan:STR, steps:ARR(O({lvl:EN(["0","1","2"],"0 = main step, 1 = sub-step, 2 = sub-sub-step"), text:STR, stop:EN(["stop","more"]), why:STR})), notes:STR}),
+    schema:O({goal:STR, plan:STR, steps:ARR(O({lvl:EN(["0","1","2"],"0 = main step, 1 = sub-step, 2 = sub-sub-step"), text:STR, role:STR, location:STR, activity:EN(ACTS), critical:EN(["yes","no"]), plan:STR, stop:EN(["stop","more"]), why:STR})), notes:STR}),
     ask:()=>`Task: draft a hierarchical task analysis (HTA) for the task being analysed.
 - "goal": Goal 0, what the whole task achieves.
 - "plan": Plan 0, when and in what order the main steps are done (fixed sequence, conditional, or repeat until).
@@ -1111,9 +1614,12 @@ Do not invent observations. If the material does not cover something, say so.` }
 - Follow work as done (Step 3 notes) where it differs from the procedure, and say so in "why".
 - "stop": "more" if the step is broken down (its sub-steps must follow it); "stop" if probability × consequence of failure is acceptable, an assuring measure already exists, or the step has no MAH relevance, with the reason in "why".
 - Stop at the level where human failures can be identified sensibly. Do not go into needless detail.
+- Rules: one action per step; no more than about 9 steps under any one parent; no more than 3 levels.
+- "role": who does the step. "location": where (control room, field, radio). "activity": the activity type, which sets the failure modes used later. "critical": "yes" if failure at this step could lead to the MAH.
+- "plan": for a step that has sub-steps, the order and conditions for them, including the cues that trigger each one. Otherwise "".
 - "notes": gaps or points to validate with an operator.` },
   5:{ title:"Suggest human failures and PIFs", hint:"Uses the HTA and the Step 3 notes. Add more documents if you like (incident reports, interview notes). The assistant applies the guidewords to each key step.",
-    schema:O({failures:ARR(O({step_num:STR, gw:ARR(EN(GW_CODES)), desc:STR, credible:EN(["yes","no"]), mah:EN(["yes","no"]), dropWhy:STR, cons:STR, safe:STR, ftype:EN(FTYPES), pifs:ARR(EN(PIF_LIST))})), notes:STR}),
+    schema:O({failures:ARR(O({step_num:STR, gw:ARR(EN(GW_CODES)), desc:STR, credible:EN(["yes","no"]), mah:EN(["yes","no"]), dropWhy:STR, cons:STR, safe:STR, eng:EN(["yes","no","unknown"],"Is there an engineered safeguard independent of this person that stops the MAH?"), ftype:EN(FTYPES), pifs:ARR(EN(PIF_LIST)), pif_details:ARR(O({pif:EN(PIF_LIST), detail:STR, sign:EN(["+","-"]), rating:EN(["1","2","3","4","5","6","7","8","9"])}))})), notes:STR}),
     ask:()=>`Task: identify credible human failures for the key steps of the task's HTA.
 - For each bottom-level step relevant to the MAH, apply the guideword families that fit the step type: Action (A), Checking (C), Retrieval of information (R), Communication (I), Selection (S), Planning (P), Diagnosis (D), Violation (V). Codes are listed in the study context.
 - "step_num": the HTA step number exactly as shown in the study (for example "2.1").
@@ -1122,6 +1628,9 @@ Do not invent observations. If the material does not cover something, say so.` }
 - "cons": consequence if not recovered. "safe": how it would be detected and recovered, and the existing safeguards.
 - "ftype": Slip (right intention, wrong action), Lapse (step forgotten), Mistake (wrong intention or decision) or Violation (rule knowingly not followed).
 - "pifs": only from the allowed list, and backed by the Step 3 evidence where possible.
+- "pif_details": for each PIF, say specifically what about it applies here (not just "lighting" but "no lighting at the gauge at night"), whether it helps (+) or hurts (-), and a rating from 1 (worst) to 9 (best).
+- "eng": "no" if a single human error at this step leads to the MAH with no independent engineered safeguard. These single-point human failures are the most serious findings.
+- For monitoring, diagnosis and planning steps, think through detection, observation, interpretation, goal selection, planning, execution and feedback.
 - Consider violations: is the correct way also the easiest and quickest way?
 - Do not repeat failures already recorded for this task.` },
   6:{ title:"Suggest safety measures", hint:"Uses the kept failures, their failure type and PIFs. The assistant proposes measures down the hierarchy of control. You make the ALARP decision.",
@@ -1134,9 +1643,10 @@ Do not invent observations. If the material does not cover something, say so.` }
 - "suggested_alarp" is your view only; the team decides. In "reason", say why, and name any new failure mode the measure could bring in.
 - Do not repeat measures already recorded.` },
   7:{ title:"Review the study and draft the report text", hint:"Reviews the whole study against the SCTA quality checks and drafts the executive summary, key findings and conclusion for the report.",
-    schema:O({weaknesses:ARR(O({step:EN(["1","2","3","4","5","6","7"]), issue:STR})), summary:STR, findings:ARR(STR), feedback:STR, conclusion:STR}),
+    schema:O({weaknesses:ARR(O({step:EN(["1","2","3","4","5","6","7"]), issue:STR})), health:ARR(O({marker:EN(["1","2","3","4","5","6","7","8","9","10"]), score:EN(["1","2","3","4","5","6","7","8","9","10"]), evidence:STR, fix:STR})), summary:STR, findings:ARR(STR), feedback:STR, conclusion:STR}),
     ask:()=>`Task: review the whole study and draft the report text.
 - "weaknesses": check against the quality criteria (each task's reason is linked to a named MAH; interviews and observation, not only documents; guidewords applied systematically to key steps; workforce involved; PIFs recorded and each linked to an action; ALARP reasoning written for adopted and rejected measures; actions have owners and dates). Also look for: a study lost in detail, no violations considered, no maintenance or testing tasks, measures mostly level 5, failures with no measures. Give the step number to fix.
+- "health": score each of the 10 HRA Health Check markers listed in the study context from 1 to 10, with the evidence from the study and a fix where the score is under 7.
 - "summary": an executive summary of 150 to 250 words: scope, MAHs, tasks analysed, main human failure risks, main measures.
 - "findings": 4 to 8 key findings, one sentence each.
 - "feedback": what should be updated in the safety case or COMAH report, the SMS, procedures, training and competence.
@@ -1148,8 +1658,9 @@ Be factual. Only use what is in the study.` }
 function aiContext(step){
   const m = S.meta;
   const lines = [`STUDY: ${m.ref||""} ${m.title||""} | Site: ${m.site||"-"} | Unit: ${m.unit||"-"}`, `Scope: ${m.scope||"-"}`, `SCT definition: ${m.sctDef||"-"}`];
-  lines.push("", "MAJOR ACCIDENT HAZARDS:", ...(S.hazards.length ? S.hazards.map(h=>`- ${h.ref}: ${h.title} | source: ${h.src||"-"} | worst outcome: ${h.cons||"-"} | how: ${h.desc||"-"}`) : ["(none yet)"]));
-  lines.push("", "SAFETY CRITICAL TASKS:", ...(S.tasks.length ? sortedTasks().map(t=>`- ${t.ref}: ${t.title} | type: ${t.type||"-"} | who: ${t.who||"-"} | procedure: ${t.proc||"-"} | MAH: ${(t.hazIds||[]).map(hazRef).join(", ")||"-"} | consequence ${t.conseq||"-"} × human ${t.human||"-"} = priority ${priority(t).label} | why: ${t.why||"-"}`) : ["(none yet)"]));
+  lines.push("", "MAJOR ACCIDENT HAZARDS:", ...(S.hazards.length ? S.hazards.flatMap((h,hi)=>[`- ${h.ref}: ${h.title} | source: ${h.src||"-"} | worst outcome: ${h.cons||"-"} | how: ${h.desc||"-"}`].concat((h.sg||[]).map((g,gi)=>`    safeguard ${hi+1}.${gi+1}: ${g.text||"-"} | ${g.side||"-"} | ${g.kind||"-"}${humanSg(g)?" | human credit "+(g.credit||"-"):""}${g.degraded?" | DEGRADED":""}`))) : ["(none yet)"]));
+  if((S.mahra||{}).band||(S.mahra||{}).why) lines.push(`Risk assessment context: ${(S.mahra||{}).why||"-"} | band ${(S.mahra||{}).band||"-"} | credit for people ${(S.mahra||{}).credit||"-"}`);
+  lines.push("", "SAFETY CRITICAL TASKS:", ...(S.tasks.length ? sortedTasks().map(t=>`- ${t.ref}: ${t.title} | type: ${t.type||"-"} | who: ${t.who||"-"} | procedure: ${t.proc||"-"} | MAH: ${(t.hazIds||[]).map(hazRef).join(", ")||"-"} | consequence ${t.conseq||"-"} × human ${t.human||"-"} = priority ${priority(t).label} | safeguards: ${(t.sgIds||[]).map(sgCode).join(", ")||"-"} | why: ${t.why||"-"}`) : ["(none yet)"]));
   if(step>=3 && step<=6){
     const t = cur();
     if(t){
@@ -1158,13 +1669,14 @@ function aiContext(step){
         `Evidence: documents ${t.ev&&t.ev.docs?"yes":"no"}, interviews ${t.ev&&t.ev.intv?"yes":"no"}, observation ${t.ev&&t.ev.obs?"yes":"no"}`,
         `Evidence notes: ${t.evNotes||"-"}`, `Who does what: ${t.who2||"-"}`, `Work as done vs imagined: ${t.wad||"-"}`, `PIFs noticed: ${t.pifsSeen||"-"}`,
         `Goal 0: ${t.goal||"-"}`, `Plan 0: ${t.plan||"-"}`, "HTA steps:",
-        ...(stepsOf(t.id).length ? stepsOf(t.id).map(s=>`${"  ".repeat(s.lvl)}${n[s.id]} ${s.text}${s.stop==="stop"?" [stop: "+(s.why||"")+"]":s.stop==="more"?" [broken down]":""}`) : ["(none yet)"]));
+        ...(stepsOf(t.id).length ? stepsOf(t.id).map(s=>`${"  ".repeat(s.lvl)}${n[s.id]} ${s.text}${s.role?" | who: "+s.role:""}${s.act?" | type: "+s.act:""}${s.crit?" | CRITICAL for "+hazRef(s.crit):""}${s.plan?" | plan: "+s.plan:""}${s.stop==="stop"?" [stop: "+(s.why||"")+"]":s.stop==="more"?" [broken down]":""}`) : ["(none yet)"]),
+        `Task-wide PIFs: ${(t.twp||[]).map(p=>(p.sign||"")+" "+p.text).join("; ")||"-"}${fatigueScore(t)!=null?" | fatigue "+fatigueScore(t)+"/9":""}`);
       const fl = S.fails.filter(f=>f.taskId===t.id);
       if(step>=5){
         lines.push("", "FAILURES ALREADY RECORDED:", ...(fl.length ? fl.map((f,i)=>`- ${stepLabel(f.stepId)} | ${f.desc} | ${f.ftype||"-"} | ${(f.credible==="no"||f.mah==="no")?"dropped":"kept"}`) : ["(none yet)"]));
       }
       if(step===6){
-        lines.push("", "KEPT FAILURES TO TREAT:", ...keptFails(t.id).map((f,i)=>`F${i+1}: step ${stepLabel(f.stepId)} | ${f.desc} | type ${f.ftype||"-"} | consequence: ${f.cons||"-"} | safeguards: ${f.safe||"-"} | PIFs: ${(f.pifs||[]).join("; ")||"-"} | measures already: ${(f.meas||[]).map(x=>x.text+" (level "+x.hier+", "+x.alarp+")").join("; ")||"none"}`));
+        lines.push("", "KEPT FAILURES TO TREAT:", ...keptFails(t.id).map((f,i)=>`F${i+1}: step ${stepLabel(f.stepId)} | ${f.desc} | type ${f.ftype||"-"}${spfOf(f)?" | SINGLE-POINT HUMAN FAILURE (no engineered safeguard)":""} | consequence: ${f.cons||"-"} | safeguards: ${f.safe||"-"} | PIFs: ${pifText(f)||"-"} | measures already: ${(f.meas||[]).map(x=>x.text+" (level "+x.hier+", "+x.alarp+")").join("; ")||"none"}`));
       }
     }
     if(step===5) lines.push("", "GUIDEWORDS:", ...GUIDEWORDS.map(g=>`${g.g}: `+g.items.map(i=>i[0]+" "+i[1]).join("; ")));
@@ -1176,10 +1688,11 @@ function aiContext(step){
       lines.push(`# ${t.ref} ${t.title}`, `Evidence: docs ${t.ev&&t.ev.docs?"yes":"no"}, interviews ${t.ev&&t.ev.intv?"yes":"no"}, observation ${t.ev&&t.ev.obs?"yes":"no"}; validated HTA: ${t.validated?"yes":"no"}`, `Work as done: ${t.wad||"-"}`, `PIFs noticed: ${t.pifsSeen||"-"}`,
         ...stepsOf(t.id).map(s=>`  ${n[s.id]} ${s.text}`));
       S.fails.filter(f=>f.taskId===t.id).forEach(f=>{
-        lines.push(`  FAILURE at ${stepLabel(f.stepId)}: ${f.desc} | gw ${(f.gw||[]).join(" ")} | ${f.ftype||"-"} | ${(f.credible==="no"||f.mah==="no")?"dropped: "+(f.dropWhy||""):"kept"} | PIFs: ${(f.pifs||[]).join("; ")||"-"}`);
+        lines.push(`  FAILURE at ${stepLabel(f.stepId)}: ${f.desc} | gw ${(f.gw||[]).join(" ")} | ${f.ftype||"-"} | ${(f.credible==="no"||f.mah==="no")?"dropped: "+(f.dropWhy||""):spfOf(f)?"kept, single-point":"kept"} | PIFs: ${pifText(f)||"-"}`);
         (f.meas||[]).forEach(x=>lines.push(`    MEASURE: ${x.text} | level ${x.hier} | ${x.alarp} | reason: ${x.reason||"-"} | owner: ${x.owner||"-"} | due: ${x.due||"-"}`));
       });
     });
+    lines.push("", "HRA HEALTH CHECK MARKERS:", ...HC.map(([nm,ds],i)=>`${i+1}. ${nm}: ${ds}`));
     lines.push("", "QUALITY CHECKS TICKED BY THE TEAM:", ...QCHECKS.map((q,i)=>`- [${S.review.qc[i]?"x":" "}] ${q}`), `Feed back: ${S.review.feedback||"-"}`, `Notes: ${S.review.notes||"-"}`);
   }
   return lines.join("\n");
@@ -1251,12 +1764,13 @@ function aiParse(text){
 function aiItems(step, d){
   const it = [], t = cur(), L = x => esc(x||"");
   const add = (label, apply, on) => it.push({label, apply, on:on!==false});
-  if(step===1) (d.hazards||[]).forEach(h=>add(`<b>${L(h.title)}</b><div class="hint">Source: ${L(h.src)} · Worst outcome: ${L(h.cons)}</div><div class="hint">${L(h.desc)}</div>`,
-    ()=>S.hazards.push({id:uid("haz"), ref:"MAH-"+String(S.hazards.length+1).padStart(2,"0"), title:h.title||"", src:h.src||"", cons:h.cons||"", desc:h.desc||""})));
+  if(step===1) (d.hazards||[]).forEach(h=>add(`<b>${L(h.title)}</b><div class="hint">Source: ${L(h.src)} · Worst outcome: ${L(h.cons)}</div><div class="hint">${L(h.desc)}</div>${(h.safeguards||[]).length?`<div class="hint">Safeguards: ${h.safeguards.map(g=>L(g.text)+" ("+L(g.side)+", "+L(g.kind)+(g.kind!=="Engineered"&&g.credit?", "+L(g.credit):"")+")").join("; ")}</div>`:""}`,
+    ()=>S.hazards.push({id:uid("haz"), ref:"MAH-"+String(S.hazards.length+1).padStart(2,"0"), title:h.title||"", src:h.src||"", cons:h.cons||"", desc:h.desc||"",
+      sg:(h.safeguards||[]).map(g=>({id:uid("sg"), text:g.text||"", side:g.side==="Mitigate"?"Mitigate":"Prevent", kind:SG_KINDS.includes(g.kind)?g.kind:"", credit:g.kind==="Engineered"?"":(["None","≤10×",">10×","Unclear"].includes(g.credit)?g.credit:""), degraded:false}))})));
   if(step===2){
-    (d.tasks||[]).forEach(x=>add(`<b>${L(x.title)}</b> <span class="pill p3">C ${L(x.conseq)} × H ${L(x.human)}</span><div class="hint">${L(x.type)} · ${L(x.who)} · procedure ${L(x.proc)} · MAH ${L((x.mah_refs||[]).join(", "))}</div><div class="hint">Why: ${L(x.why)}</div>`,
+    (d.tasks||[]).forEach(x=>add(`<b>${L(x.title)}</b> <span class="pill p3">C ${L(x.conseq)} × H ${L(x.human)}</span><div class="hint">${L(x.type)} · ${L(x.who)} · procedure ${L(x.proc)} · MAH ${L((x.mah_refs||[]).join(", "))}${(x.sg_codes||[]).length?" · barriers "+L(x.sg_codes.join(", ")):""}</div><div class="hint">Why: ${L(x.why)}</div>`,
       ()=>S.tasks.push({id:uid("sct"), ref:"SCT-"+String(S.tasks.length+1).padStart(2,"0"), title:x.title||"", type:TASK_TYPES.includes(x.type)?x.type:"", who:x.who||"", proc:x.proc||"",
-        hazIds:S.hazards.filter(h=>(x.mah_refs||[]).some(r=>String(r).trim().toLowerCase()===String(h.ref).toLowerCase())).map(h=>h.id), conseq:x.conseq||"", human:x.human||"", why:x.why||"", ev:{}, evNotes:"", wad:"", pifsSeen:"", goal:"", plan:"", validated:false})));
+        hazIds:S.hazards.filter(h=>(x.mah_refs||[]).some(r=>String(r).trim().toLowerCase()===String(h.ref).toLowerCase())).map(h=>h.id), sgIds:allSg().filter(g=>(x.sg_codes||[]).map(c=>String(c).trim()).includes(g.code)).map(g=>g.g.id), conseq:x.conseq||"", human:x.human||"", why:x.why||"", ev:{}, evNotes:"", wad:"", pifsSeen:"", goal:"", plan:"", validated:false})));
     if((d.missed||[]).length) add(`<b>Tasks the documents do not cover — ask site staff:</b><ul class="tips">${d.missed.map(m=>`<li>${L(m)}</li>`).join("")}</ul><div class="hint">Adds these to the reviewer notes.</div>`,
       ()=>{ S.review.notes = (S.review.notes?S.review.notes+"\n":"")+"Step 2 — task types to check with site staff: "+d.missed.join("; "); }, false);
   }
@@ -1274,8 +1788,9 @@ function aiItems(step, d){
     const steps = d.steps||[];
     if(steps.length){
       let a=0,b=0,c=0; const num = steps.map(s=>{ const l = +s.lvl||0; if(l===0){a++;b=0;c=0;return ""+a;} if(l===1){b++;c=0;return a+"."+b;} c++; return a+"."+b+"."+c; });
-      add(`<b>${steps.length} HTA steps</b>${stepsOf(t.id).length?` <span class="hint">(added after the ${stepsOf(t.id).length} existing steps)</span>`:""}<div class="pre">${steps.map((s,i)=>`${"   ".repeat(+s.lvl||0)}${num[i]}  ${L(s.text)}${s.stop==="stop"&&s.why?`  — stop: ${L(s.why)}`:""}`).join("\n")}</div>`,
-        ()=>steps.forEach(s=>S.steps.push({id:uid("st"), taskId:t.id, lvl:Math.max(0,Math.min(2,+s.lvl||0)), text:s.text||"", stop:s.stop||"", why:s.why||""})));
+      add(`<b>${steps.length} HTA steps</b>${stepsOf(t.id).length?` <span class="hint">(added after the ${stepsOf(t.id).length} existing steps)</span>`:""}<div class="pre">${steps.map((s,i)=>`${"   ".repeat(+s.lvl||0)}${num[i]}  ${L(s.text)}${s.role?`  [${L(s.role)}${s.activity?", "+L(s.activity):""}]`:""}${s.critical==="yes"?"  ⚑":""}${s.stop==="stop"&&s.why?`  — stop: ${L(s.why)}`:""}`).join("\n")}</div>`,
+        ()=>steps.forEach(s=>S.steps.push({id:uid("st"), taskId:t.id, lvl:Math.max(0,Math.min(2,+s.lvl||0)), text:s.text||"", stop:s.stop||"", why:s.why||"",
+          role:s.role||"", loc:s.location||"", act:ACTS.includes(s.activity)?s.activity:"", crit:s.critical==="yes"?((t.hazIds||[])[0]||((S.hazards[0]||{}).id)||""):"", plan:s.plan||""})));
     }
     if(d.notes) add(`<b>Points to validate</b><div class="pre">${L(d.notes)}</div><div class="hint">Adds to the Step 3 evidence notes.</div>`, ()=>{ t.evNotes = (t.evNotes?t.evNotes+"\n\n":"")+"HTA points to validate: "+d.notes; }, false);
   }
@@ -1284,8 +1799,9 @@ function aiItems(step, d){
     (d.failures||[]).forEach(f=>{
       const sid = byNum[String(f.step_num||"").trim()] || "";
       const drop = f.credible==="no"||f.mah==="no";
-      add(`<b>${L(f.step_num)}</b> ${L(f.desc)} <span class="pill ${drop?"p4":"p1"}">${drop?"Drop":"Keep"}</span> ${f.ftype?`<span class="pill p3">${L(f.ftype)}</span>`:""}<div class="hint">Guidewords ${L((f.gw||[]).join(" "))}${drop?" · "+L(f.dropWhy):` · Consequence: ${L(f.cons)} · Safeguards: ${L(f.safe)}`}</div>${(f.pifs||[]).length?`<div class="hint">PIFs: ${L(f.pifs.join("; "))}</div>`:""}`,
-        ()=>S.fails.push({id:uid("f"), taskId:t.id, stepId:sid, gw:(f.gw||[]).filter(g=>GW_CODES.includes(g)), desc:f.desc||"", credible:f.credible||"", mah:f.credible==="no"?"":(f.mah||""), dropWhy:f.dropWhy||"", cons:f.cons||"", safe:f.safe||"", pifs:(f.pifs||[]).filter(p=>PIF_LIST.includes(p)), ftype:FTYPES.includes(f.ftype)?f.ftype:"", meas:[]}));
+      add(`<b>${L(f.step_num)}</b> ${L(f.desc)} <span class="pill ${drop?"p4":"p1"}">${drop?"Drop":"Keep"}</span> ${f.ftype?`<span class="pill p3">${L(f.ftype)}</span>`:""}<div class="hint">Guidewords ${L((f.gw||[]).join(" "))}${drop?" · "+L(f.dropWhy):` · Consequence: ${L(f.cons)} · Safeguards: ${L(f.safe)}`}</div>${(f.pifs||[]).length?`<div class="hint">PIFs: ${L(f.pifs.map(p=>{ const x = (f.pif_details||[]).find(q=>q.pif===p); return x ? p+" ("+x.sign+" "+x.detail+")" : p; }).join("; "))}</div>`:""}${f.eng==="no"&&!drop?' <span class="pill p1">Single-point</span>':""}`,
+        ()=>S.fails.push({id:uid("f"), taskId:t.id, stepId:sid, gw:(f.gw||[]).filter(g=>GW_CODES.includes(g)), desc:f.desc||"", credible:f.credible||"", mah:f.credible==="no"?"":(f.mah||""), dropWhy:f.dropWhy||"", cons:f.cons||"", safe:f.safe||"", pifs:(f.pifs||[]).filter(p=>PIF_LIST.includes(p)), ftype:FTYPES.includes(f.ftype)?f.ftype:"", meas:[],
+          eng:f.eng==="yes"||f.eng==="no"?f.eng:"", pifd:Object.fromEntries((f.pif_details||[]).filter(p=>PIF_LIST.includes(p.pif)&&(f.pifs||[]).includes(p.pif)).map(p=>[p.pif,{d:p.detail||"",sign:p.sign==="+"?"+":p.sign==="-"?"-":"",r:p.rating||""}]))}));
     });
   }
   if(step===6 && t){
@@ -1300,6 +1816,8 @@ function aiItems(step, d){
   if(step===7){
     if((d.weaknesses||[]).length) add(`<b>Weaknesses found</b><ul class="tips">${d.weaknesses.map(w=>`<li>${L(w.issue)} ${loop(+w.step||7,"Step "+(+w.step||7))}</li>`).join("")}</ul><div class="hint">Adds these to the reviewer notes.</div>`,
       ()=>{ S.review.notes = (S.review.notes?S.review.notes+"\n":"")+d.weaknesses.map(w=>`[Step ${w.step}] ${w.issue}`).join("\n"); });
+    if((d.health||[]).length) add(`<b>HRA Health Check scores</b> <span class="hint">(${d.health.reduce((a,h)=>a+(+h.score||0),0)} / 100; fills blank scores only)</span><ul class="tips">${d.health.map(h=>`<li>${L(h.marker)}. ${L((HC[+h.marker-1]||[""])[0])}: <b>${L(h.score)}</b> — ${L(h.evidence)}${h.fix?" · Fix: "+L(h.fix):""}</li>`).join("")}</ul>`,
+      ()=>{ S.hc = S.hc||{}; d.health.forEach(h=>{ const k = +h.marker; if(!(k>=1&&k<=10)) return; const o = S.hc[k] = S.hc[k]||{}; if(!o.s) o.s = String(h.score); if(!o.ev) o.ev = h.evidence||""; if(!o.fix) o.fix = h.fix||""; }); });
     if(d.summary) add(`<b>Executive summary</b><div class="pre">${L(d.summary)}</div>`, ()=>{ S.review.summary = d.summary; });
     if((d.findings||[]).length) add(`<b>Key findings</b><ul class="tips">${d.findings.map(x=>`<li>${L(x)}</li>`).join("")}</ul>`, ()=>{ S.review.findings = d.findings.join("\n"); });
     if(d.feedback) add(`<b>Feed back to the safety case and SMS</b><div class="pre">${L(d.feedback)}</div>`, ()=>{ S.review.feedback = (S.review.feedback?S.review.feedback+"\n\n":"")+d.feedback; });
